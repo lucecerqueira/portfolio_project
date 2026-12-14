@@ -43,18 +43,18 @@
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04);
     }
     .nav-container {
-      max-width: 1140px; margin: 0 auto; padding: 0 24px; height: 70px;
-      display: flex; align-items: center; justify-content: space-between;
+      max-width: 1180px; margin: 0 auto; padding: 0 24px; height: 70px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
     }
     .brand {
-      font-size: 1.15rem; font-weight: 800; color: var(--text-primary); text-decoration: none;
+      font-size: 1.12rem; font-weight: 800; color: var(--text-primary); text-decoration: none; white-space: nowrap;
     }
     .brand span { color: var(--accent); }
     
-    nav.nav-links { display: flex; gap: 10px; align-items: center; }
+    nav.nav-links { display: flex; gap: 6px; align-items: center; }
     nav.nav-links a {
-      color: var(--text-secondary); text-decoration: none; font-size: 0.88rem; font-weight: 700;
-      padding: 7px 12px; border-radius: 8px; transition: all 0.2s ease;
+      color: var(--text-secondary); text-decoration: none; font-size: 0.86rem; font-weight: 700;
+      padding: 7px 11px; border-radius: 8px; transition: all 0.2s ease; white-space: nowrap;
     }
     nav.nav-links a:hover, nav.nav-links a.active {
       color: var(--accent); background-color: var(--surface); box-shadow: var(--clay-button);
@@ -63,23 +63,24 @@
       border: 1.5px solid var(--border-clay); background-color: var(--surface); color: var(--accent) !important;
     }
 
-    /* DROPDOWN ENGENHARIA BIOMÉDICA */
+    /* DROPDOWNS */
     .dropdown { position: relative; display: inline-flex; align-items: center; height: 70px; }
     .dropdown-btn {
-      color: var(--accent) !important; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 6px;
-      padding: 7px 12px; border-radius: 8px; user-select: none; background: transparent; border: none; font-size: 0.88rem; font-family: inherit;
+      color: var(--accent) !important; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 5px;
+      padding: 7px 11px; border-radius: 8px; user-select: none; background: transparent; border: none;
+      font-size: 0.86rem; font-family: inherit; white-space: nowrap; transition: all 0.2s ease;
     }
-    .dropdown-btn:hover { background-color: var(--surface); box-shadow: var(--clay-button); }
+    .dropdown-btn:hover, .dropdown-btn.active { background-color: var(--surface); box-shadow: var(--clay-button); }
     .dropdown-content {
-      display: none; position: absolute; top: calc(100% + 10px); left: 0; min-width: 250px;
+      display: none; position: absolute; top: calc(100% + 6px); left: 0; min-width: 220px;
       background-color: var(--surface); border: 1.5px solid var(--border-clay); border-radius: 12px;
       box-shadow: var(--clay-shadow-hover); padding: 8px 0; z-index: 1200;
     }
     .dropdown-content::before { content: ""; position: absolute; top: -14px; left: 0; width: 100%; height: 16px; background: transparent; }
     .dropdown-content a {
-      display: block; padding: 11px 20px; color: var(--text-secondary); text-decoration: none; font-size: 0.86rem; font-weight: 700; border-radius: 0;
+      display: block; padding: 10px 18px; color: var(--text-secondary); text-decoration: none; font-size: 0.85rem; font-weight: 700; border-radius: 0;
     }
-    .dropdown-content a:hover { color: var(--accent); background-color: #e2e8f0; }
+    .dropdown-content a:hover { color: var(--accent); background-color: #e2e8f0; box-shadow: none; }
     .dropdown:hover .dropdown-content, .dropdown.open .dropdown-content { display: block; }
 
     main { max-width: 1140px; margin: 0 auto; padding: 40px 24px 80px; }
@@ -161,7 +162,7 @@
     }
     footer a { color: var(--accent); text-decoration: none; font-weight: 700; }
 
-    /* --- RESPONSIVIDADE PARA DISPOSITIVOS MÓVEIS (ADICIONADO) --- */
+    /* --- RESPONSIVIDADE PARA DISPOSITIVOS MÓVEIS --- */
     @media (max-width: 768px) {
       .nav-container {
         height: auto;
@@ -174,14 +175,13 @@
         justify-content: center;
         gap: 6px;
       }
+      .dropdown { height: auto; }
       .hero {
-        grid-template-columns: 1fr; /* Empilha o texto e o visual no mobile */
+        grid-template-columns: 1fr;
         gap: 24px;
         padding: 20px 0 30px;
       }
-      .hero h1 {
-        font-size: 1.8rem;
-      }
+      .hero h1 { font-size: 1.8rem; }
       .pub-item {
         flex-direction: column;
         align-items: flex-start;
@@ -191,9 +191,7 @@
         align-items: flex-start;
         width: 100%;
       }
-      main {
-        padding: 24px 16px 60px;
-      }
+      main { padding: 24px 16px 60px; }
     }
   </style>
 </head>
@@ -207,17 +205,24 @@
         <a href="{% url 'publicacoes' %}">Publicações</a>
         <a href="{% url 'stack' %}">Stack</a>
         <a href="{% url 'lab_dsp' %}">DSP</a>
-        <a href="{% url 'lab_duckdb' %}">PubMed</a>
 
-
-        <div class="dropdown" id="bio-dropdown">
-          <button type="button" class="dropdown-btn" id="bio-dropdown-btn">
-            Stroop Test
+        <div class="dropdown">
+          <button type="button" class="dropdown-btn {% if request.resolver_match.url_name == 'lab_duckdb' or request.resolver_match.url_name == 'mapa_genes_3d' %}active{% endif %}">
+            Pesquisa &#9662;
           </button>
           <div class="dropdown-content">
-            
-            <a class="nav-link" href="{% url 'stroop_test' %}">Teste de Stroop</a>
-            <a class="nav-link" href="{% url 'stroop_analytics' %}">Métricas Cognitivas</a>
+            <a href="{% url 'lab_duckdb' %}">Busca PubMed</a>
+            <a href="{% url 'mapa_genes_3d' %}">Mapa de Genes 3D</a>
+          </div>
+        </div>
+
+        <div class="dropdown">
+          <button type="button" class="dropdown-btn {% if request.resolver_match.url_name == 'stroop_test' or request.resolver_match.url_name == 'stroop_analytics' %}active{% endif %}">
+            Stroop Test &#9662;
+          </button>
+          <div class="dropdown-content">
+            <a href="{% url 'stroop_test' %}">Teste de Stroop</a>
+            <a href="{% url 'stroop_analytics' %}">Métricas Cognitivas</a>
           </div>
         </div>
 
@@ -244,18 +249,20 @@
   </footer>
 
   <script>
-    const dropdown = document.getElementById('bio-dropdown');
-    const dropdownBtn = document.getElementById('bio-dropdown-btn');
+    const dropdowns = document.querySelectorAll('.dropdown');
 
-    dropdownBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      dropdown.classList.toggle('open');
+    dropdowns.forEach(dd => {
+      const btn = dd.querySelector('.dropdown-btn');
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isOpen = dd.classList.contains('open');
+        dropdowns.forEach(other => other.classList.remove('open'));
+        if (!isOpen) dd.classList.add('open');
+      });
     });
 
-    document.addEventListener('click', (e) => {
-      if (!dropdown.contains(e.target)) {
-        dropdown.classList.remove('open');
-      }
+    document.addEventListener('click', () => {
+      dropdowns.forEach(dd => dd.classList.remove('open'));
     });
   </script>
 </body>

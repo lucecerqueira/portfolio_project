@@ -1,6 +1,7 @@
 from django.urls import path
 from django.contrib.auth.decorators import login_required
 from . import views
+from . import views_genes
 
 urlpatterns = [
     path('', views.home, name='home'),
@@ -22,4 +23,8 @@ urlpatterns = [
     path('stroop/submit/', views.stroop_submit_trial, name='stroop_submit'),
     path('stroop/analytics/', views.stroop_analytics_view, name='stroop_analytics'),
     path('solicitar-projeto/', views.solicitar_projeto, name='solicitar_projeto'),
+
+    path("mapa-genes/", views_genes.mapa_genes_view, name="mapa_genes_3d"),
+    path("api/mapa-genes/", views_genes.api_mapa_genes, name="api_mapa_genes"),
+
 ]

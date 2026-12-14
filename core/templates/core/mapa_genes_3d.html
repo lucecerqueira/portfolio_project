@@ -1,0 +1,523 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Mapa 3D de Redes Gênicas e Estado da Arte | Lucenildo Cerqueira, DSc.{% endblock %}
+
+{% block content %}
+<style>
+  .gene-controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 14px; }
+  .gene-input {
+    flex: 1; min-width: 260px; padding: 11px 14px; border-radius: 10px;
+    border: 1.5px solid var(--border-clay); background-color: #ffffff; color: var(--text-primary);
+    font-size: 0.92rem; font-family: inherit; box-shadow: inset 2px 2px 5px rgba(0, 0, 0, 0.05);
+  }
+  .gene-input:focus { outline: none; border-color: var(--accent); }
+  .btn-primary-clay {
+    padding: 11px 20px; border-radius: 10px; border: 1.5px solid var(--accent);
+    background-color: var(--accent); color: #ffffff; font-weight: 700; font-size: 0.9rem;
+    cursor: pointer; box-shadow: var(--clay-button); transition: all 0.2s ease;
+    display: inline-flex; align-items: center; gap: 8px;
+  }
+  .btn-primary-clay:hover:not(:disabled) { background-color: var(--accent-hover); transform: translateY(-1px); }
+  .btn-primary-clay:disabled { opacity: 0.72; cursor: not-allowed; }
+
+  .post-filter-bar {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 12px; margin-bottom: 14px; padding: 12px 14px;
+    background-color: var(--bg-primary); border-radius: 12px; border: 1px solid var(--border-clay);
+  }
+  .filter-field { display: flex; flex-direction: column; gap: 4px; }
+  .filter-field label { font-size: 0.75rem; font-weight: 800; color: var(--text-secondary); text-transform: uppercase; }
+  .filter-input {
+    padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border-clay);
+    background: #ffffff; color: var(--text-primary); font-size: 0.84rem; font-weight: 600;
+  }
+
+  .preset-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+  .preset-btn {
+    padding: 5px 11px; border-radius: 8px; border: 1px solid var(--border-clay);
+    background-color: var(--bg-primary); color: var(--text-secondary); font-size: 0.78rem;
+    font-weight: 700; cursor: pointer; transition: all 0.2s ease;
+  }
+  .preset-btn:hover { border-color: var(--accent); color: var(--accent); background-color: #ffffff; }
+  .preset-btn.destaque { border-color: var(--accent); color: var(--accent); background-color: rgba(43, 108, 176, 0.08); }
+
+  .canvas-header {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+    gap: 10px; padding: 4px 6px 10px; font-size: 0.82rem; font-weight: 800;
+  }
+  .canvas-title { color: var(--accent); text-transform: uppercase; letter-spacing: 0.03em; }
+  .edge-legend { display: flex; gap: 14px; flex-wrap: wrap; }
+
+  .canvas-card { margin-top: 20px; padding: 14px; }
+  .canvas-card:hover { transform: none; }
+  #graph-container {
+    width: 100%; height: 620px; border-radius: 14px; overflow: hidden;
+    background: radial-gradient(circle at center, #ffffff 0%, #e2e8f0 100%); border: 1.5px solid var(--border-clay);
+    box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.04); position: relative;
+  }
+  #btn-fullscreen {
+    position: absolute; top: 12px; right: 12px; z-index: 20; padding: 6px 12px; border-radius: 8px;
+    border: 1px solid var(--border-clay); background: rgba(255, 255, 255, 0.92); color: var(--text-primary);
+    font-size: 0.78rem; font-weight: 700; cursor: pointer; box-shadow: var(--clay-button);
+  }
+  #btn-fullscreen:hover { background: var(--accent); color: #ffffff; border-color: var(--accent); }
+
+  #graph-loader {
+    position: absolute; inset: 0; z-index: 30; display: none; flex-direction: column;
+    align-items: center; justify-content: center; background: rgba(248, 250, 252, 0.88);
+    backdrop-filter: blur(5px); padding: 24px; text-align: center;
+  }
+  #graph-loader.ativo { display: flex; }
+  .loader-card {
+    background: var(--surface); border: 1.5px solid var(--border-clay); border-radius: 16px;
+    padding: 24px 28px; box-shadow: var(--clay-shadow); max-width: 400px; width: 100%;
+  }
+  .spinner-ring {
+    width: 42px; height: 42px; border: 4px solid rgba(43, 108, 176, 0.18);
+    border-top-color: var(--accent); border-radius: 50%; margin: 0 auto 14px;
+    animation: spin-gene 0.85s linear infinite;
+  }
+  .spinner-mini {
+    width: 14px; height: 14px; border: 2px solid rgba(255, 255, 255, 0.35);
+    border-top-color: #ffffff; border-radius: 50%; display: none; animation: spin-gene 0.75s linear infinite;
+  }
+  .spinner-mini.ativo { display: inline-block; }
+  @keyframes spin-gene { to { transform: rotate(360deg); } }
+  #loader-step { font-size: 0.9rem; font-weight: 700; color: var(--text-primary); margin-bottom: 10px; }
+  .progress-track { width: 100%; height: 7px; background: var(--bg-secondary); border-radius: 999px; overflow: hidden; }
+  #progress-fill { width: 15%; height: 100%; background: var(--accent); border-radius: 999px; transition: width 0.45s ease; }
+
+  .interp-box { margin-top: 24px; border-left: 5px solid var(--accent); }
+  .metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 14px; margin-top: 18px; }
+  .metric-card {
+    background-color: var(--surface); border: 1.5px solid var(--border-clay);
+    border-radius: 14px; padding: 15px 16px; box-shadow: var(--clay-shadow);
+  }
+  .metric-label { font-size: 0.74rem; color: var(--text-secondary); font-weight: 700; text-transform: uppercase; }
+  .metric-value { font-size: 1.35rem; font-weight: 800; color: var(--accent); margin: 4px 0; }
+  .metric-desc { font-size: 0.78rem; color: var(--text-secondary); line-height: 1.35; }
+
+  .ontology-cloud { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .onto-pill {
+    padding: 5px 11px; border-radius: 999px; background: rgba(43, 108, 176, 0.09);
+    border: 1px solid rgba(43, 108, 176, 0.25); color: var(--accent); font-size: 0.8rem; font-weight: 700;
+  }
+
+  .table-header-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
+  .table-wrapper { overflow-x: auto; }
+  table.gene-table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+  table.gene-table th, table.gene-table td { padding: 10px 11px; text-align: left; border-bottom: 1px solid var(--border-clay); }
+  table.gene-table th { color: var(--accent); font-weight: 800; background-color: var(--bg-primary); }
+  .badge-pleio {
+    display: inline-block; margin-left: 5px; padding: 2px 6px; border-radius: 5px;
+    background: rgba(217, 119, 6, 0.16); color: #b45309; font-size: 0.71rem; font-weight: 800;
+  }
+  .method-box {
+    margin-top: 20px; background-color: var(--bg-primary); border: 1px dashed var(--border-strong);
+    border-radius: 12px; padding: 16px 18px; font-size: 0.85rem; color: var(--text-primary);
+  }
+</style>
+
+<div class="section-header">
+  <h2>Rede 3D de Genes, Bidirecionamento e Revisão do Estado da Arte</h2>
+  <p>Varredura ampla de genes candidatos (Open Targets + STRING DB) com <strong>bidirecionamento regulatório</strong>, <strong>Similaridade de Cossenos</strong>, <strong>Ontologia de Palavras</strong>, <strong>Comunidades Moleculares</strong>, <strong>Gargalos Biológicos</strong> e <strong>Revisão em Tempo Real (Europe PMC)</strong>.</p>
+</div>
+
+<div class="card">
+  <div class="gene-controls">
+    <input
+      type="text"
+      id="keywords"
+      class="gene-input"
+      value="endometriosis, preeclampsia"
+      placeholder="Digite condições em inglês separadas por vírgula (ex.: endometriosis, heart failure)"
+    >
+    <button type="button" id="btn-buscar" class="btn-primary-clay" onclick="carregarGrafo()">
+      <span id="btn-spinner" class="spinner-mini"></span>
+      <span id="btn-label">Mapear Máximo de Genes</span>
+    </button>
+  </div>
+
+  <!-- FILTROS PÓS-BUSCA -->
+  <div class="post-filter-bar">
+    <div class="filter-field">
+      <label for="f-score">Filtro Pós-Busca: Score Mínimo (<span id="f-score-val">0,00</span>)</label>
+      <input type="range" id="f-score" min="0" max="0.80" step="0.05" value="0" autocomplete="off" oninput="aplicarFiltrosLocais()">
+    </div>
+    <div class="filter-field">
+      <label for="f-search">Filtrar Gene / Descrição</label>
+      <input type="text" id="f-search" class="filter-input" autocomplete="off" placeholder="Ex.: ESR1, VEGFA, kinase..." oninput="aplicarFiltrosLocais()">
+    </div>
+    <div class="filter-field">
+      <label for="f-pleio">Recorte de Nós</label>
+      <select id="f-pleio" class="filter-input" autocomplete="off" onchange="aplicarFiltrosLocais()">
+        <option value="all" selected>Todos os genes recuperados</option>
+        <option value="pleio">Apenas Genes Pleiotrópicos (Pontes)</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="preset-bar">
+    <span style="font-size: 0.8rem; color: var(--text-secondary); font-weight: 700;">Áreas:</span>
+    <button type="button" class="preset-btn destaque" onclick="usarPreset('endometriosis, preeclampsia, polycystic ovary syndrome')">Saúde da Mulher (Padrão)</button>
+    <button type="button" class="preset-btn destaque" onclick="usarPreset('preterm birth, bronchopulmonary dysplasia, congenital heart disease')">Criança e Adolescente</button>
+    <button type="button" class="preset-btn" onclick="usarPreset('myocardial infarction, heart failure')">Cardiologia</button>
+    <button type="button" class="preset-btn" onclick="usarPreset('lung carcinoma, breast carcinoma')">Oncologia</button>
+    <button type="button" class="preset-btn" onclick="usarPreset('alzheimer disease, parkinson disease')">Neurologia</button>
+  </div>
+  <div id="status" style="font-size: 0.84rem; color: var(--text-secondary); font-weight: 600;">Pronto para mapear.</div>
+</div>
+
+<div class="card canvas-card">
+  <div class="canvas-header">
+    <span class="canvas-title">REDE 3D DE GENES (PROFUNDIDADE, BIDIRECIONAMENTO E COSSENO)</span>
+    <div class="edge-legend">
+      <span style="color:#16a34a;">&mdash; Mútua (Bidirecional)</span>
+      <span style="color:#dc2626;">&rarr; Influência Direcionada</span>
+      <span style="color:#2563eb;">&mdash; Cosseno (Semântica)</span>
+    </div>
+  </div>
+  <div id="graph-container">
+    <div id="graph-loader">
+      <div class="loader-card">
+        <div class="spinner-ring"></div>
+        <div id="loader-step">Iniciando varredura ampla...</div>
+        <div class="progress-track"><div id="progress-fill"></div></div>
+      </div>
+    </div>
+    <button type="button" id="btn-fullscreen" onclick="alternarTelaCheia()">Tela Cheia</button>
+    <div id="graph-3d"></div>
+  </div>
+</div>
+
+<!-- INTERPRETAÇÃO -->
+<div class="card interp-box">
+  <h3>Interpretação Automática e Bidirecionamento</h3>
+  <p id="interp-text" style="margin-top: 8px; font-size: 0.94rem; color: var(--text-primary);">Aguardando consulta...</p>
+  <p id="filter-sync-note" style="margin-top: 6px; font-size: 0.84rem; color: var(--accent); font-weight: 700;"></p>
+  <p style="margin-top: 8px; font-size: 0.85rem; color: var(--text-secondary);">
+    <strong>Leitura do Bidirecionamento:</strong> Linhas verdes representam <em>interações mútuas (bidirecionais)</em> entre genes de evidência equilibrada; setas vermelhas indicam <em>influência direcionada</em> (do gene de maior evidência clínica para o dependente); linhas azuis conectam genes por <em>similaridade de cossenos</em> em suas ontologias funcionais.
+  </p>
+</div>
+
+<!-- MÉTRICAS -->
+<div class="metrics-grid">
+  <div class="metric-card"><div class="metric-label">Genes Recuperados</div><div class="metric-value" id="m-genes">--</div><div class="metric-desc">Varredura ampla (filtrável acima).</div></div>
+  <div class="metric-card"><div class="metric-label">Genes Pleiotrópicos</div><div class="metric-value" id="m-pleio">--</div><div class="metric-desc">Pontes entre múltiplas condições.</div></div>
+  <div class="metric-card"><div class="metric-label">Principal Hub (PPI)</div><div class="metric-value" id="m-hub">--</div><div class="metric-desc">Maior centralidade de grau.</div></div>
+  <div class="metric-card"><div class="metric-label">Gargalo (Betweenness)</div><div class="metric-value" id="m-btw">--</div><div class="metric-desc">Controle de fluxo entre módulos.</div></div>
+  <div class="metric-card"><div class="metric-label">Comunidades</div><div class="metric-value" id="m-comm">--</div><div class="metric-desc">Módulos funcionais (Label Prop.).</div></div>
+  <div class="metric-card"><div class="metric-label">Conexões Cosseno</div><div class="metric-value" id="m-cos">--</div><div class="metric-desc">Arestas semânticas TF-IDF.</div></div>
+</div>
+
+<!-- ONTOLOGIA DE PALAVRAS -->
+<section style="padding-top: 28px;">
+  <div class="card">
+    <h3>Ontologia de Palavras Associadas à Descoberta de Genes</h3>
+    <p style="font-size: 0.84rem; color: var(--text-secondary); margin-top: 4px;">Termos funcionais mais frequentes nas descrições gênicas usadas para o cálculo de Similaridade de Cossenos.</p>
+    <div id="ontology-cloud" class="ontology-cloud"></div>
+  </div>
+</section>
+
+<!-- REVISÃO DO ESTADO DA ARTE EM TEMPO REAL (EUROPE PMC) -->
+<section style="padding-top: 28px;">
+  <div class="card">
+    <h3>Revisão do Estado da Arte em Tempo Real (Europe PMC)</h3>
+    <p style="font-size: 0.84rem; color: var(--text-secondary); margin-bottom: 14px;">Publicações mais recentes indexadas em tempo real sobre as condições pesquisadas e seus mecanismos genéticos.</p>
+    <div id="lit-list" class="pub-list"></div>
+  </div>
+</section>
+
+<!-- ENRIQUECIMENTO FUNCIONAL -->
+<section style="padding-top: 28px;">
+  <div class="card">
+    <h3>Enriquecimento Funcional (GO / KEGG / Reactome — FDR &lt; 0,05)</h3>
+    <div class="table-wrapper" style="margin-top: 12px;">
+      <table class="gene-table">
+        <thead><tr><th>Base</th><th>Código</th><th>Via / Processo</th><th>Genes</th><th>FDR</th></tr></thead>
+        <tbody id="enrichment-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- TABELA DE GENES + EXPORTAÇÃO + METODOLOGIA -->
+<section style="padding-top: 28px;">
+  <div class="card">
+    <div class="table-header-row">
+      <div>
+        <h3 style="margin-bottom: 2px;">Ranking Completo de Genes Candidatos</h3>
+        <p style="font-size: 0.84rem; color: var(--text-secondary);">Exibe os genes após aplicação dos filtros pós-busca.</p>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="btn-link" onclick="exportarCSV()">Exportar CSV</button>
+        <button type="button" class="btn-link" onclick="exportarCytoscape()">Exportar Cytoscape (.json)</button>
+      </div>
+    </div>
+    <div class="table-wrapper">
+      <table class="gene-table">
+        <thead>
+          <tr><th>Gene</th><th>Descrição</th><th>Score</th><th>PPI</th><th>Gargalo (Btw)</th><th>Módulo</th><th>Prioridade</th><th>Bases</th></tr>
+        </thead>
+        <tbody id="genes-tbody"></tbody>
+      </table>
+    </div>
+    <div class="method-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <strong style="color:var(--accent);">Ficha Metodológica Reprodutível</strong>
+        <button type="button" class="preset-btn" onclick="copiarMetodologia(this)">Copiar Texto</button>
+      </div>
+      <p id="method-text" style="margin:0; line-height:1.5;">Aguardando consulta...</p>
+    </div>
+  </div>
+</section>
+
+<script src="https://unpkg.com/3d-force-graph"></script>
+<script>
+  const container = document.getElementById('graph-container');
+  const graphElem = document.getElementById('graph-3d');
+  let fullPayload = null;
+  let filteredGenes = [];
+  let loaderTimer = null;
+
+  const fmtBR = (num, dec = 2) => Number(num).toLocaleString('pt-BR', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+
+  const Graph = ForceGraph3D()(graphElem)
+    .width(container.clientWidth)
+    .height(container.clientHeight)
+    .showNavInfo(false)
+    .backgroundColor('rgba(0,0,0,0)')
+    .nodeLabel(node => `<div style="background:#ffffff;color:#1a202c;padding:7px 11px;border-radius:8px;border:1px solid #cbd5e1;box-shadow:0 4px 12px rgba(0,0,0,0.12);"><b>${node.label}</b><br/><span style="font-size:12px;color:#475569;">${node.info}</span></div>`)
+    .nodeColor(node => node.color)
+    .nodeVal(node => node.val)
+    .nodeOpacity(0.92)
+    .linkColor(link => {
+      if (link.type === 'ppi_directed') return '#dc2626';
+      if (link.type === 'ppi_mutual') return '#16a34a';
+      if (link.type === 'cosine') return '#2563eb';
+      return 'rgba(225, 29, 72, 0.35)';
+    })
+    .linkOpacity(0.75)
+    .linkWidth(link => link.type === 'association' ? 0.9 : 1.6)
+    .linkCurvature(link => link.type === 'association' ? 0 : 0.14)
+    .linkDirectionalArrowLength(link => link.relation === 'directed' ? 6.5 : 0)
+    .linkDirectionalArrowRelPos(0.88)
+    .linkDirectionalArrowColor(link => link.type === 'ppi_directed' ? '#b91c1c' : '#e11d48')
+    .linkDirectionalParticles(link => link.relation === 'mutual' ? 2 : 0)
+    .linkDirectionalParticleSpeed(0.005)
+    .linkDirectionalParticleWidth(2.2)
+    .onNodeClick(node => {
+      const distance = 110;
+      const distRatio = 1 + distance / Math.hypot(node.x, node.y, node.z);
+      Graph.cameraPosition({ x: node.x * distRatio, y: node.y * distRatio, z: node.z * distRatio }, node, 1400);
+    });
+
+  window.addEventListener('resize', () => Graph.width(container.clientWidth).height(container.clientHeight));
+
+  function iniciarCarregamento() {
+    document.getElementById('btn-buscar').disabled = true;
+    document.getElementById('btn-spinner').classList.add('ativo');
+    document.getElementById('btn-label').textContent = 'Varrendo...';
+    document.getElementById('graph-loader').classList.add('ativo');
+    const etapas = [
+      { texto: '1/4 Recuperando máximo de genes (Open Targets)...', pct: '25%' },
+      { texto: '2/4 Mapeando interações bidirecionais (STRING DB)...', pct: '55%' },
+      { texto: '3/4 Calculando Cosseno, Gargalos e Comunidades...', pct: '80%' },
+      { texto: '4/4 Buscando estado da arte (Europe PMC)...', pct: '95%' }
+    ];
+    let idx = 0;
+    document.getElementById('loader-step').textContent = etapas[0].texto;
+    document.getElementById('progress-fill').style.width = etapas[0].pct;
+    clearInterval(loaderTimer);
+    loaderTimer = setInterval(() => {
+      idx = Math.min(idx + 1, etapas.length - 1);
+      document.getElementById('loader-step').textContent = etapas[idx].texto;
+      document.getElementById('progress-fill').style.width = etapas[idx].pct;
+    }, 1200);
+  }
+
+  function finalizarCarregamento() {
+    clearInterval(loaderTimer);
+    document.getElementById('progress-fill').style.width = '100%';
+    setTimeout(() => {
+      document.getElementById('graph-loader').classList.remove('ativo');
+      document.getElementById('btn-buscar').disabled = false;
+      document.getElementById('btn-spinner').classList.remove('ativo');
+      document.getElementById('btn-label').textContent = 'Mapear Máximo de Genes';
+    }, 220);
+  }
+
+  function alternarTelaCheia() {
+    if (!document.fullscreenElement) {
+      container.requestFullscreen().then(() => setTimeout(() => Graph.width(window.innerWidth).height(window.innerHeight), 200));
+    } else {
+      document.exitFullscreen().then(() => setTimeout(() => Graph.width(container.clientWidth).height(container.clientHeight), 200));
+    }
+  }
+
+  function usarPreset(termos) {
+    document.getElementById('keywords').value = termos;
+    carregarGrafo();
+  }
+
+  function aplicarFiltrosLocais() {
+    if (!fullPayload) return;
+    const minScore = parseFloat(document.getElementById('f-score').value) || 0;
+    const search = document.getElementById('f-search').value.trim().toLowerCase();
+    const pleioOnly = document.getElementById('f-pleio').value === 'pleio';
+    document.getElementById('f-score-val').textContent = fmtBR(minScore, 2);
+
+    const visibleNodes = fullPayload.nodes
+      .filter(n => {
+        if (n.type === 'disease') return true;
+        if (n.score < minScore) return false;
+        if (pleioOnly && !n.is_pleiotropic) return false;
+        if (search && !n.label.toLowerCase().includes(search) && !n.info.toLowerCase().includes(search)) return false;
+        return true;
+      })
+      .map(n => ({ ...n }));
+
+    const visibleIds = new Set(visibleNodes.map(n => n.id));
+    const visibleLinks = fullPayload.links
+      .filter(l => visibleIds.has(l.source) && visibleIds.has(l.target))
+      .map(l => ({ ...l }));
+
+    Graph.graphData({ nodes: visibleNodes, links: visibleLinks });
+
+    filteredGenes = fullPayload.genes_table.filter(g => visibleIds.has(g.symbol));
+    renderizarTabela(filteredGenes);
+
+    const total = fullPayload.stats.total_genes;
+    document.getElementById('status').textContent =
+      `Exibindo ${filteredGenes.length} de ${total} genes recuperados (${visibleLinks.length} vetores visíveis no mapa 3D).`;
+
+    const syncNote = document.getElementById('filter-sync-note');
+    if (filteredGenes.length < total) {
+      syncNote.textContent = `Recorte ativo no mapa: exibindo ${filteredGenes.length} de ${total} genes (Score >= ${fmtBR(minScore, 2)}). Zere o filtro acima para visualizar toda a rede.`;
+    } else {
+      syncNote.textContent = `Mapa sincronizado: todos os ${total} genes recuperados estão visíveis na cena 3D.`;
+    }
+  }
+
+  function renderizarTabela(genes) {
+    const tbody = document.getElementById('genes-tbody');
+    if (!genes.length) {
+      tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;">Nenhum gene corresponde aos filtros atuais.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = genes.slice(0, 100).map(g => {
+      const pleioTag = g.is_pleiotropic ? '<span class="badge-pleio">Ponte</span>' : '';
+      const otUrl = g.ensembl_id ? `https://platform.opentargets.org/target/${g.ensembl_id}` : `https://platform.opentargets.org/search?q=${g.symbol}`;
+      const ncbiUrl = `https://www.ncbi.nlm.nih.gov/gene/?term=${encodeURIComponent(g.symbol + '[sym] AND human[orgn]')}`;
+      return `
+        <tr>
+          <td><strong>${g.symbol}</strong>${pleioTag}</td>
+          <td>${g.name}</td>
+          <td>${fmtBR(g.mean_score, 4)}</td>
+          <td>${g.ppi_degree}</td>
+          <td>${fmtBR(g.betweenness, 4)}</td>
+          <td>Módulo #${g.community}</td>
+          <td><strong>${fmtBR(g.priority_index, 4)}</strong></td>
+          <td><a href="${otUrl}" target="_blank" style="color:var(--accent);font-weight:700;text-decoration:none;">OT</a> | <a href="${ncbiUrl}" target="_blank" style="color:var(--accent);font-weight:700;text-decoration:none;">NCBI</a></td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function exportarCSV() {
+    if (!filteredGenes.length) return;
+    const header = ['Gene', 'Ensembl_ID', 'Descricao', 'Score', 'PPI', 'Betweenness', 'Modulo', 'Prioridade', 'Pleiotropico'];
+    const rows = filteredGenes.map(g => [
+      g.symbol, g.ensembl_id, `"${(g.name || '').replace(/"/g, '""')}"`, g.mean_score,
+      g.ppi_degree, g.betweenness, g.community, g.priority_index, g.is_pleiotropic ? 'Sim' : 'Nao'
+    ]);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([[header.join(','), ...rows.map(r => r.join(','))].join('\n')], { type: 'text/csv;charset=utf-8;' }));
+    a.download = 'genes_candidatos_filtrado.csv';
+    a.click();
+  }
+
+  function exportarCytoscape() {
+    if (!fullPayload) return;
+    const cyData = {
+      elements: {
+        nodes: fullPayload.nodes.map(n => ({ data: { id: n.id, label: n.label, type: n.type, community: n.community, score: n.score } })),
+        edges: fullPayload.links.map((l, idx) => ({
+          data: { id: `e${idx}`, source: l.source, target: l.target, type: l.type, relation: l.relation, score: l.score }
+        }))
+      }
+    };
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(cyData, null, 2)], { type: 'application/json' }));
+    a.download = 'rede_genes_cytoscape.json';
+    a.click();
+  }
+
+  function copiarMetodologia(btn) {
+    navigator.clipboard.writeText(document.getElementById('method-text').textContent).then(() => {
+      btn.textContent = 'Copiado!';
+      setTimeout(() => btn.textContent = 'Copiar Texto', 1800);
+    });
+  }
+
+  async function carregarGrafo() {
+    const keywords = document.getElementById('keywords').value;
+    // Reseta os filtros a cada nova busca para evitar discrepância com o relatório
+    document.getElementById('f-score').value = 0;
+    document.getElementById('f-search').value = '';
+    document.getElementById('f-pleio').value = 'all';
+
+    iniciarCarregamento();
+    try {
+      const resp = await fetch(`{% url 'api_mapa_genes' %}?q=${encodeURIComponent(keywords)}`);
+      fullPayload = await resp.json();
+
+      document.getElementById('interp-text').textContent = fullPayload.interpretation;
+      document.getElementById('method-text').textContent = fullPayload.methodology;
+      document.getElementById('m-genes').textContent = fullPayload.stats.total_genes;
+      document.getElementById('m-pleio').textContent = fullPayload.stats.pleiotropic_count;
+      document.getElementById('m-hub').textContent = fullPayload.stats.top_hub;
+      document.getElementById('m-btw').textContent = fullPayload.stats.top_bottleneck;
+      document.getElementById('m-comm').textContent = fullPayload.stats.communities_count;
+      document.getElementById('m-cos').textContent = fullPayload.stats.total_cosine;
+
+      document.getElementById('ontology-cloud').innerHTML = (fullPayload.ontology_terms || [])
+        .map(o => `<span class="onto-pill">${o.term} (${o.count})</span>`).join('') || 'Nenhum termo extraído.';
+
+      document.getElementById('lit-list').innerHTML = (fullPayload.literature || []).map(p => {
+        const link = p.doi ? `https://doi.org/${p.doi}` : `https://europepmc.org/article/MED/${p.pmid}`;
+        return `
+          <div class="pub-item" style="padding:14px 18px;">
+            <div class="pub-content">
+              <a href="${link}" target="_blank" rel="noopener" class="pub-title">${p.title}</a>
+              <div class="pub-authors">${p.authors}</div>
+              <div class="pub-journal">${p.journal} (${p.year})</div>
+            </div>
+            <div class="pub-actions"><a href="${link}" target="_blank" rel="noopener" class="doi-badge">Abrir Artigo</a></div>
+          </div>
+        `;
+      }).join('') || '<p>Nenhum artigo recente encontrado.</p>';
+
+      document.getElementById('enrichment-tbody').innerHTML = (fullPayload.enrichment || []).map(v => `
+        <tr>
+          <td><strong>${v.category}</strong></td>
+          <td><code>${v.term}</code></td>
+          <td>${v.description}</td>
+          <td><strong>${v.gene_count}</strong></td>
+          <td>${v.fdr.toExponential(2).replace('.', ',')}</td>
+        </tr>
+      `).join('') || '<tr><td colspan="5" style="text-align:center;">Nenhuma via significativa (FDR &lt; 0,05).</td></tr>';
+
+      aplicarFiltrosLocais();
+    } catch (err) {
+      document.getElementById('status').textContent = `Erro: ${err.message}`;
+      console.error(err);
+    } finally {
+      finalizarCarregamento();
+    }
+  }
+
+  document.getElementById('keywords').addEventListener('keydown', (e) => { if (e.key === 'Enter') carregarGrafo(); });
+  carregarGrafo();
+</script>
+{% endblock %}

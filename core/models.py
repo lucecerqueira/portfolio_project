@@ -71,3 +71,5 @@ class SolicitacaoProjeto(models.Model):
 
     def __str__(self):
         return f"{self.cliente_nome} ({self.criado_em.strftime('%d/%m/%Y')})"
+
+from .models_analytics import PageVisit  # noqa: F401

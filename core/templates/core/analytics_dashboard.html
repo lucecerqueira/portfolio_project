@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Painel de Visitas | Lucenildo Cerqueira, DSc.</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #f1f5f9;
+      color: #1a202c;
+    }
+    .dash-container {
+      max-width: 1240px;
+      margin: 0 auto;
+    }
+    .dash-header {
+      background: #ffffff;
+      border: 1.5px solid #cbd5e0;
+      border-radius: 14px;
+      padding: 18px 22px;
+      margin-bottom: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+    }
+    .dash-header h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: #2b6cb0;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+    .dash-header p {
+      margin: 4px 0 0 0;
+      font-size: 0.84rem;
+      color: #4a5568;
+    }
+    .dash-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .period-btn, .export-btn {
+      text-decoration: none;
+      padding: 8px 13px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      border: 1.5px solid #cbd5e0;
+      background: #ffffff;
+      color: #2d3748;
+      transition: all 0.15s ease;
+    }
+    .period-btn:hover {
+      background: #ebf8ff;
+      border-color: #90cdf4;
+      color: #2b6cb0;
+    }
+    .period-btn.active {
+      background: #2b6cb0;
+      border-color: #2b6cb0;
+      color: #ffffff;
+    }
+    .export-btn {
+      background: #276749;
+      border-color: #276749;
+      color: #ffffff;
+    }
+    .export-btn:hover {
+      background: #22543d;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .kpi-card {
+      background: #ffffff;
+      border: 1.5px solid #cbd5e0;
+      border-radius: 12px;
+      padding: 16px 18px;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+    }
+    .kpi-label {
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: #4a5568;
+      letter-spacing: 0.03em;
+    }
+    .kpi-value {
+      font-size: 1.7rem;
+      font-weight: 800;
+      color: #2b6cb0;
+      margin-top: 6px;
+    }
+    .kpi-sub {
+      font-size: 0.78rem;
+      color: #4a5568;
+      margin-top: 4px;
+    }
+    .panel-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+    .panel-card {
+      background: #ffffff;
+      border: 1.5px solid #cbd5e0;
+      border-radius: 14px;
+      padding: 18px 20px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+      min-width: 0;
+    }
+    .panel-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .panel-card-header h2 {
+      margin: 0;
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: #2b6cb0;
+      text-transform: uppercase;
+    }
+    .panel-card-header span {
+      font-size: 0.76rem;
+      color: #4a5568;
+      font-weight: 600;
+    }
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.83rem;
+    }
+    th {
+      text-align: left;
+      padding: 8px 6px;
+      border-bottom: 2px solid #cbd5e0;
+      color: #2d3748;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    td {
+      padding: 8px 6px;
+      border-bottom: 1px solid #edf2f7;
+      color: #1a202c;
+      word-break: break-word;
+    }
+    td.num, th.num {
+      text-align: right;
+      white-space: nowrap;
+    }
+    .empty-msg {
+      font-size: 0.84rem;
+      color: #4a5568;
+      padding: 14px 0;
+    }
+    @media (max-width: 768px) {
+      body { padding: 12px; }
+      .dash-header { padding: 14px; }
+      .panel-card { padding: 14px; }
+      .kpi-value { font-size: 1.4rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="dash-container">
+    <header class="dash-header">
+      <div>
+        <h1>Monitoramento de Visitas e Engajamento</h1>
+        <p>Telemetria própria com anonimização diária (LGPD), filtro de bots e medição das APIs do laboratório.</p>
+      </div>
+      <div class="dash-actions">
+        <a href="?days=7" class="period-btn {% if period_key == '7' %}active{% endif %}">7 dias</a>
+        <a href="?days=30" class="period-btn {% if period_key == '30' %}active{% endif %}">30 dias</a>
+        <a href="?days=90" class="period-btn {% if period_key == '90' %}active{% endif %}">90 dias</a>
+        <a href="?days=all" class="period-btn {% if period_key == 'all' %}active{% endif %}">Todo o período</a>
+        <a href="{% url 'exportar_visitas_csv' %}?days={{ period_key }}" class="export-btn">Exportar CSV</a>
+        <a href="/" class="period-btn">Voltar ao site</a>
+      </div>
+    </header>
+
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Visitas Hoje</div>
+        <div class="kpi-value" data-br-int="{{ kpis.today_views }}">{{ kpis.today_views }}</div>
+        <div class="kpi-sub"><span data-br-int="{{ kpis.today_unique }}">{{ kpis.today_unique }}</span> visitante(s) único(s)</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Visitas no Período</div>
+        <div class="kpi-value" data-br-int="{{ kpis.period_views }}">{{ kpis.period_views }}</div>
+        <div class="kpi-sub"><span data-br-int="{{ kpis.period_unique }}">{{ kpis.period_unique }}</span> visitante(s) único(s)</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Uso das APIs (Laboratório)</div>
+        <div class="kpi-value" data-br-int="{{ kpis.period_api_calls }}">{{ kpis.period_api_calls }}</div>
+        <div class="kpi-sub">Taxa sobre acessos ao Lab: <span data-br-dec="{{ kpis.lab_engagement_pct }}">{{ kpis.lab_engagement_pct }}</span>%</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Total Histórico</div>
+        <div class="kpi-value" data-br-int="{{ kpis.total_historical_views }}">{{ kpis.total_historical_views }}</div>
+        <div class="kpi-sub">Páginas HTML contabilizadas (sem bots)</div>
+      </div>
+    </section>
+
+    <section class="panel-card" style="margin-bottom: 18px;">
+      <div class="panel-card-header">
+        <h2>Evolução Diária de Acessos</h2>
+        <span>Barras: visitas totais | Linha: visitantes únicos diários</span>
+      </div>
+      <div id="visitsTimeseriesChart" style="width: 100%; height: 320px;"></div>
+    </section>
+
+    <section class="panel-grid">
+      <div class="panel-card">
+        <div class="panel-card-header">
+          <h2>Páginas Mais Visitadas</h2>
+          <span>Apenas respostas HTTP 200</span>
+        </div>
+        <div class="table-wrap">
+          {% if top_pages %}
+          <table>
+            <thead>
+              <tr>
+                <th>Rota</th>
+                <th class="num">Visitas</th>
+                <th class="num">Únicos</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in top_pages %}
+              <tr>
+                <td>{{ item.path }}</td>
+                <td class="num" data-br-int="{{ item.views }}">{{ item.views }}</td>
+                <td class="num" data-br-int="{{ item.unique }}">{{ item.unique }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          {% else %}
+          <div class="empty-msg">Nenhuma visita registrada neste período (acessos da sua conta staff não são contabilizados).</div>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <div class="panel-card-header">
+          <h2>Dispositivos e Origens de Tráfego</h2>
+          <span>Distribuição no período selecionado</span>
+        </div>
+        <div id="devicesChart" style="width: 100%; height: 260px;"></div>
+      </div>
+    </section>
+
+    <section class="panel-grid">
+      <div class="panel-card">
+        <div class="panel-card-header">
+          <h2>Engajamento nas APIs do Laboratório</h2>
+          <span>Buscas PubMed e Modelagem de Tópicos</span>
+        </div>
+        <div class="table-wrap">
+          {% if top_apis %}
+          <table>
+            <thead>
+              <tr>
+                <th>Endpoint</th>
+                <th>Método</th>
+                <th class="num">Chamadas</th>
+                <th class="num">Únicos</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in top_apis %}
+              <tr>
+                <td>{{ item.path }}</td>
+                <td>{{ item.method }}</td>
+                <td class="num" data-br-int="{{ item.calls }}">{{ item.calls }}</td>
+                <td class="num" data-br-int="{{ item.unique }}">{{ item.unique }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          {% else %}
+          <div class="empty-msg">Nenhuma execução registrada nas APIs monitoradas neste período.</div>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <div class="panel-card-header">
+          <h2>Principais Origens (Referers)</h2>
+          <span>Domínios externos ou acesso direto</span>
+        </div>
+        <div class="table-wrap">
+          {% if top_referers %}
+          <table>
+            <thead>
+              <tr>
+                <th>Origem</th>
+                <th class="num">Visitas</th>
+                <th class="num">Únicos</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in top_referers %}
+              <tr>
+                <td>{{ item.referer_domain }}</td>
+                <td class="num" data-br-int="{{ item.views }}">{{ item.views }}</td>
+                <td class="num" data-br-int="{{ item.unique }}">{{ item.unique }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          {% else %}
+          <div class="empty-msg">Sem origens registradas neste período.</div>
+          {% endif %}
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script id="analyticsChartData" type="application/json">{{ chart_data_json|safe }}</script>
+  <script>
+    (function () {
+      const s = document.createElement("script");
+      s.src = ["https:", "", "cdn.plot.ly", "plotly-2.32.0.min.js"].join("/");
+      s.onload = renderizarGraficosVisitas;
+      document.head.appendChild(s);
+    })();
+
+    // Formatação numérica brasileira (1.526 e 12,5)
+    document.querySelectorAll("[data-br-int]").forEach((el) => {
+      const n = Number(el.dataset.brInt || 0);
+      el.textContent = n.toLocaleString("pt-BR", { maximumFractionDigits: 0 });
+    });
+    document.querySelectorAll("[data-br-dec]").forEach((el) => {
+      const n = Number(String(el.dataset.brDec || 0).replace(",", "."));
+      el.textContent = n.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    });
+
+    function renderizarGraficosVisitas() {
+      const raw = document.getElementById("analyticsChartData").textContent;
+      const data = JSON.parse(raw || "{}");
+      const ts = data.timeseries || { dates_br: [], views: [], unique: [] };
+      const mobile = window.innerWidth <= 768;
+
+      const traceBars = {
+        type: "bar",
+        name: "Visitas totais",
+        x: ts.dates_br,
+        y: ts.views,
+        marker: { color: "#90cdf4" },
+      };
+      const traceLine = {
+        type: "scatter",
+        mode: "lines+markers",
+        name: "Visitantes únicos",
+        x: ts.dates_br,
+        y: ts.unique,
+        line: { color: "#2b6cb0", width: 2.5 },
+        marker: { size: 6, color: "#2b6cb0" },
+      };
+
+      Plotly.newPlot(
+        "visitsTimeseriesChart",
+        [traceBars, traceLine],
+        {
+          paper_bgcolor: "#ffffff",
+          plot_bgcolor: "#f8fafc",
+          margin: mobile ? { t: 12, r: 10, b: 50, l: 38 } : { t: 14, r: 18, b: 48, l: 48 },
+          xaxis: { gridcolor: "#e2e8f0" },
+          yaxis: { gridcolor: "#e2e8f0", rangemode: "tozero" },
+          legend: { orientation: "h", y: -0.22, x: 0.5, xanchor: "center" },
+          font: { family: "inherit", size: mobile ? 10 : 11, color: "#1a202c" },
+        },
+        { responsive: true, displayModeBar: false }
+      );
+
+      const devices = data.devices || [];
+      if (devices.length > 0) {
+        Plotly.newPlot(
+          "devicesChart",
+          [
+            {
+              type: "pie",
+              hole: 0.48,
+              labels: devices.map((d) => d.label),
+              values: devices.map((d) => d.views),
+              marker: { colors: ["#2b6cb0", "#2f855a", "#b7791f"] },
+              textinfo: "label+percent",
+            },
+          ],
+          {
+            paper_bgcolor: "#ffffff",
+            margin: { t: 10, r: 10, b: 10, l: 10 },
+            showlegend: false,
+            font: { family: "inherit", size: 11, color: "#1a202c" },
+          },
+          { responsive: true, displayModeBar: false }
+        );
+      } else {
+        document.getElementById("devicesChart").innerHTML =
+          '<div class="empty-msg">Aguardando primeiras visitas para exibir a proporção por dispositivo.</div>';
+      }
+    }
+  </script>
+</body>
+</html>

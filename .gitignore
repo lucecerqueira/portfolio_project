@@ -1,0 +1,13 @@
+
+# === Trava local: Transformers / Embeddings / Env local (NÃO subir para Railway) ===
+.env.local
+requirements-local.txt
+models_cache/
+.hf_cache/
+*.safetensors
+*.bin
+*.pt
+*.onnx
+
+# === Rust / WASM build artifacts ===
+rust_topic_wasm/target/

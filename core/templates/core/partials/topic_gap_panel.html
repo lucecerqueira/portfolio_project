@@ -1,0 +1,1507 @@
+<style>
+  .topic-gap-wrapper,
+  .topic-gap-wrapper * {
+    box-sizing: border-box;
+  }
+  .topic-gap-wrapper {
+    margin: 24px 0;
+    max-width: 100%;
+  }
+  .topic-gap-toolbar {
+    background-color: #ffffff;
+    border: 1.5px solid #cbd5e0;
+    border-radius: 14px;
+    padding: 16px 20px;
+    margin-bottom: 18px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+  }
+  .topic-gap-title-group {
+    flex: 1 1 280px;
+    min-width: 0;
+  }
+  .topic-gap-title-group h3 {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 800;
+    color: #2b6cb0;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+  .topic-gap-title-group p {
+    margin: 4px 0 0 0;
+    font-size: 0.85rem;
+    color: #4a5568;
+    line-height: 1.4;
+  }
+  .topic-gap-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .topic-gap-select {
+    padding: 9px 12px;
+    min-height: 42px;
+    border-radius: 8px;
+    border: 1.5px solid #cbd5e0;
+    background: #ffffff;
+    color: #1a202c;
+    font-size: 0.88rem;
+    font-weight: 600;
+  }
+  .topic-gap-btn {
+    background-color: #2b6cb0;
+    color: #ffffff;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 18px;
+    min-height: 42px;
+    font-size: 0.88rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+    touch-action: manipulation;
+  }
+  .topic-gap-btn:hover {
+    background-color: #2c5282;
+  }
+  .topic-gap-btn:disabled {
+    background-color: #a0aec0;
+    cursor: not-allowed;
+  }
+  .timings-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    align-items: center;
+    font-size: 0.75rem;
+    color: #4a5568;
+    margin-bottom: 14px;
+    padding: 9px 14px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+  }
+  .timings-bar strong {
+    color: #1a202c;
+  }
+  .topic-gap-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+    gap: 20px;
+    margin-bottom: 20px;
+    align-items: start;
+  }
+  .topic-gap-grid > *,
+  .topic-gap-stack > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .topic-gap-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-width: 0;
+  }
+  .topic-gap-card {
+    background-color: #ffffff;
+    border: 1.5px solid #cbd5e0;
+    border-radius: 14px;
+    padding: 18px 20px;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+    min-width: 0;
+    max-width: 100%;
+  }
+  .topic-gap-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 10px;
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .topic-gap-card-header span.title {
+    font-size: 0.84rem;
+    font-weight: 800;
+    color: #2b6cb0;
+    text-transform: uppercase;
+  }
+  .topic-gap-card-header span.legend {
+    font-size: 0.76rem;
+    color: #4a5568;
+    font-weight: 600;
+  }
+  .chart-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .chart-mini-btn {
+    background-color: #f8fafc;
+    color: #2b6cb0;
+    border: 1px solid #cbd5e0;
+    border-radius: 6px;
+    padding: 5px 10px;
+    min-height: 32px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+    white-space: nowrap;
+  }
+  .chart-mini-btn:hover {
+    background-color: #ebf8ff;
+    border-color: #90cdf4;
+  }
+  .chart-mini-btn.active {
+    background-color: #2b6cb0;
+    color: #ffffff;
+    border-color: #2b6cb0;
+  }
+  .chart-stage-wrap {
+    position: relative;
+    width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    border-radius: 8px;
+  }
+  .chart-box-2d {
+    width: 100%;
+    height: 370px;
+  }
+  .chart-box-3d {
+    width: 100%;
+    height: 430px;
+  }
+
+  /* Proteção de rolagem em dispositivos touch sobre gráficos 3D */
+  .touch-3d-guard {
+    display: none;
+    position: absolute;
+    inset: 0;
+    z-index: 6;
+    touch-action: pan-y;
+    background: linear-gradient(to top, rgba(248, 250, 252, 0.85) 0%, rgba(248, 250, 252, 0.0) 34%);
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 12px;
+  }
+  .touch-3d-guard.is-locked {
+    display: flex;
+  }
+  .touch-3d-guard button {
+    background-color: rgba(43, 108, 176, 0.94);
+    color: #ffffff;
+    border: none;
+    border-radius: 999px;
+    padding: 8px 16px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.18);
+    cursor: pointer;
+  }
+
+  /* Modo tela cheia para qualquer gráfico (2D, 3D ou mapas do topo) */
+  body.has-chart-fullscreen {
+    overflow: hidden !important;
+  }
+  .chart-card-fullscreen {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 9999 !important;
+    width: 100vw !important;
+    height: 100dvh !important;
+    max-width: 100vw !important;
+    max-height: 100dvh !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    border: none !important;
+    background-color: #ffffff !important;
+    padding: 14px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+  }
+  .chart-card-fullscreen .chart-stage-wrap {
+    flex: 1 1 auto !important;
+    height: 100% !important;
+    min-height: 0 !important;
+  }
+  .chart-card-fullscreen .chart-box-2d,
+  .chart-card-fullscreen .chart-box-3d {
+    height: 100% !important;
+    width: 100% !important;
+  }
+  .chart-card-fullscreen .js-plotly-plot,
+  .chart-card-fullscreen canvas {
+    max-width: 100% !important;
+    height: 100% !important;
+  }
+
+  .engine-badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.73rem;
+    font-weight: 700;
+    background-color: #ebf8ff;
+    color: #2b6cb0;
+    border: 1px solid #bee3f8;
+    max-width: 100%;
+    word-break: break-word;
+  }
+  .engine-badge.hybrid {
+    background-color: #f0fff4;
+    color: #276749;
+    border-color: #9ae6b4;
+  }
+  .engine-badge.pending {
+    background-color: #fefcbf;
+    color: #975a16;
+    border-color: #f6e05e;
+  }
+  .interpretation-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+    gap: 14px;
+    margin-top: 8px;
+  }
+  .interp-box {
+    background-color: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 13px 15px;
+    font-size: 0.83rem;
+    color: #1a202c;
+    line-height: 1.5;
+    min-width: 0;
+  }
+  .interp-box h4 {
+    margin: 0 0 6px 0;
+    font-size: 0.77rem;
+    font-weight: 800;
+    color: #2b6cb0;
+    text-transform: uppercase;
+  }
+  .interp-box ul {
+    margin: 0;
+    padding-left: 18px;
+  }
+  .interp-box li {
+    margin-bottom: 5px;
+  }
+  .interp-proposal {
+    margin-top: 12px;
+    background-color: #ebf8ff;
+    border-left: 4px solid #2b6cb0;
+    border-radius: 6px;
+    padding: 11px 14px;
+    font-size: 0.83rem;
+    color: #1a202c;
+    line-height: 1.5;
+  }
+  .mode-3d-select {
+    padding: 5px 9px;
+    min-height: 32px;
+    border-radius: 6px;
+    border: 1px solid #cbd5e0;
+    background-color: #f8fafc;
+    color: #1a202c;
+    font-size: 0.75rem;
+    font-weight: 700;
+  }
+  .table-scroll-wrap {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    margin-bottom: 12px;
+    border: 1px solid #edf2f7;
+    border-radius: 8px;
+  }
+  .topic-table {
+    width: 100%;
+    min-width: 520px;
+    border-collapse: collapse;
+    font-size: 0.80rem;
+  }
+  .topic-table th {
+    text-align: left;
+    padding: 8px 7px;
+    border-bottom: 2px solid #cbd5e0;
+    background-color: #f8fafc;
+    color: #2d3748;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .topic-table td {
+    padding: 8px 7px;
+    border-bottom: 1px solid #edf2f7;
+    background-color: #ffffff;
+    color: #1a202c;
+    vertical-align: middle;
+  }
+  .topic-table th:first-child,
+  .topic-table td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    min-width: 145px;
+    box-shadow: 2px 0 6px -4px rgba(15, 23, 42, 0.22);
+  }
+  .topic-table th:first-child {
+    z-index: 3;
+  }
+  .method-cell {
+    text-align: center;
+    font-weight: 700;
+    border-radius: 5px;
+    padding: 4px 6px;
+    display: inline-block;
+    min-width: 34px;
+  }
+  .method-zero {
+    background-color: #fff5f5;
+    color: #c53030;
+    border: 1px solid #feb2b2;
+  }
+  .method-low {
+    background-color: #fefcbf;
+    color: #975a16;
+    border: 1px solid #f6e05e;
+  }
+  .method-ok {
+    background-color: #ebf8ff;
+    color: #2b6cb0;
+    border: 1px solid #bee3f8;
+  }
+  .vector-tag {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 5px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    background-color: #edf2f7;
+    color: #2d3748;
+    margin-top: 3px;
+  }
+  .vector-shift-text {
+    font-size: 0.76rem;
+    color: #4a5568;
+    margin-top: 3px;
+  }
+  .gap-card-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .gap-bridge-item {
+    background-color: #f8fafc;
+    border-left: 3.5px solid #2b6cb0;
+    padding: 10px 12px;
+    border-radius: 6px;
+    font-size: 0.81rem;
+    color: #2d3748;
+    line-height: 1.45;
+  }
+  .gap-bridge-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin-top: 5px;
+    font-size: 0.75rem;
+    color: #4a5568;
+  }
+  .gap-quote-item {
+    background-color: #fffaf0;
+    border-left: 3.5px solid #c53030;
+    padding: 10px 12px;
+    border-radius: 6px;
+    font-size: 0.80rem;
+    color: #1a202c;
+    line-height: 1.45;
+  }
+  .gap-quote-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 4px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: #2b6cb0;
+  }
+  .gap-quote-meta a {
+    color: #c53030;
+    text-decoration: none;
+  }
+  .gap-quote-meta a:hover {
+    text-decoration: underline;
+  }
+  .topic-gap-status-msg {
+    font-size: 0.85rem;
+    color: #4a5568;
+    padding: 10px 4px;
+  }
+
+  /* Botão discreto de tela cheia injetado nos gráficos pré-existentes da página */
+  .global-chart-fs-btn {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 20;
+    background-color: rgba(255, 255, 255, 0.94);
+    color: #2b6cb0;
+    border: 1px solid #cbd5e0;
+    border-radius: 6px;
+    padding: 5px 10px;
+    min-height: 30px;
+    font-size: 0.73rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.10);
+    touch-action: manipulation;
+  }
+  .global-chart-fs-btn:hover {
+    background-color: #ebf8ff;
+  }
+
+  /* Ajustes responsivos globais para smartphones e tablets */
+  @media (max-width: 768px) {
+    .mobile-auto-stack-grid {
+      grid-template-columns: 1fr !important;
+    }
+    .mobile-auto-stack-flex {
+      flex-direction: column !important;
+    }
+    .mobile-chart-card-safe {
+      min-width: 0 !important;
+      max-width: 100% !important;
+      width: 100% !important;
+    }
+    .mobile-chart-card-safe .js-plotly-plot,
+    .mobile-chart-card-safe canvas {
+      max-width: 100% !important;
+    }
+    .topic-gap-wrapper {
+      margin: 16px 0;
+    }
+    .topic-gap-toolbar {
+      padding: 14px;
+      gap: 12px;
+    }
+    .topic-gap-controls {
+      width: 100%;
+    }
+    .topic-gap-select {
+      flex: 1 1 130px;
+      min-height: 44px;
+      font-size: 16px;
+    }
+    .topic-gap-btn {
+      flex: 2 1 190px;
+      min-height: 44px;
+      font-size: 0.92rem;
+    }
+    .topic-gap-grid {
+      grid-template-columns: 1fr;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+    .topic-gap-stack {
+      gap: 14px;
+    }
+    .topic-gap-card {
+      padding: 13px 12px;
+      border-radius: 12px;
+    }
+    .topic-gap-card-header {
+      align-items: flex-start;
+    }
+    .chart-header-actions {
+      width: 100%;
+      justify-content: space-between;
+    }
+    .mode-3d-select {
+      flex: 1 1 auto;
+      min-height: 38px;
+      font-size: 14px;
+    }
+    .chart-mini-btn {
+      min-height: 38px;
+      padding: 6px 12px;
+      font-size: 0.78rem;
+    }
+    .chart-box-2d {
+      height: 300px;
+    }
+    .chart-box-3d {
+      height: 330px;
+    }
+    .timings-bar {
+      font-size: 0.72rem;
+      padding: 8px 10px;
+      gap: 6px 10px;
+    }
+    .interp-box {
+      padding: 11px 12px;
+      font-size: 0.82rem;
+    }
+  }
+</style>
+
+<section
+  id="topicGapSection"
+  class="topic-gap-wrapper"
+  data-endpoint="{% url 'api_pubmed_topic_gaps' %}"
+  data-synth-endpoint="{% url 'api_pubmed_topic_gaps_synthesize' %}"
+  data-csrf="{{ csrf_token }}"
+>
+  <div class="topic-gap-toolbar">
+    <div class="topic-gap-title-group">
+      <h3>Exploração Vetorial 2D/3D de Tópicos e Diagnóstico de Lacunas</h3>
+      <p>Carregamento em 2 tempos: gráficos 2D/3D e lacunas imediatos na Etapa 1, com refinamento opcional em segundo plano na Etapa 2.</p>
+    </div>
+    <div class="topic-gap-controls">
+      <select id="sourceModeSelect" class="topic-gap-select" aria-label="Base bibliográfica">
+        <option value="combined" selected>PubMed + Europe PMC (deduplicado)</option>
+        <option value="pubmed">Apenas PubMed</option>
+        <option value="europepmc">Apenas Europe PMC (inclui preprints)</option>
+      </select>
+      <select id="nTopicsSelect" class="topic-gap-select" aria-label="Número de tópicos">
+        <option value="3">3 tópicos</option>
+        <option value="4">4 tópicos</option>
+        <option value="5" selected>5 tópicos</option>
+        <option value="6">6 tópicos</option>
+        <option value="7">7 tópicos</option>
+        <option value="8">8 tópicos</option>
+        <option value="9">9 tópicos</option>
+        <option value="10">10 tópicos</option>
+      </select>
+      <button type="button" id="btnRunTopicGaps" class="topic-gap-btn" onclick="executarModelagemTopicos()">
+        Processar Vetores e Lacunas
+      </button>
+    </div>
+  </div>
+
+  <div id="topicGapStatus" class="topic-gap-status-msg" style="display: none;"></div>
+
+  <div id="topicGapResults" style="display: none;">
+    <div id="timingsBar" class="timings-bar"></div>
+
+    <!-- Interpretação Geral da Busca -->
+    <div class="topic-gap-card" style="margin-bottom: 18px;">
+      <div class="topic-gap-card-header">
+        <span class="title" id="generalInterpTitle">Interpretação Geral da Literatura</span>
+        <span id="engineStatusBadge" class="engine-badge"></span>
+      </div>
+      <div class="interpretation-grid">
+        <div class="interp-box">
+          <h4>Panorama Geral da Busca</h4>
+          <div id="interpOverview"></div>
+        </div>
+        <div class="interp-box">
+          <h4>Leitura Espacial e Vetorial</h4>
+          <div id="interpSpatial"></div>
+        </div>
+        <div class="interp-box">
+          <h4>Lacunas Prioritárias Identificadas</h4>
+          <ul id="interpPriorityGaps"></ul>
+        </div>
+      </div>
+      <div id="interpStudyProposal" class="interp-proposal"></div>
+    </div>
+
+    <!-- Linha 1: Coluna Esquerda (Gráfico 2D + Abstração 3D abaixo) | Coluna Direita (Matriz Metodológica + Vetores) -->
+    <div class="topic-gap-grid">
+      <div class="topic-gap-stack">
+        <div class="topic-gap-card" id="cardChart2D">
+          <div class="topic-gap-card-header">
+            <span class="title">Vetores de Direcionamento de Tópicos (2D)</span>
+            <div class="chart-header-actions">
+              <span class="legend">Anterior &rarr; recente | Tracejado: ponte</span>
+              <button type="button" class="chart-mini-btn" onclick="alternarTelaCheiaCard('cardChart2D', this)">
+                Tela cheia
+              </button>
+            </div>
+          </div>
+          <div class="chart-stage-wrap">
+            <div id="topicVectorChart" class="chart-box-2d"></div>
+          </div>
+        </div>
+
+        <div class="topic-gap-card" id="cardChart3D">
+          <div class="topic-gap-card-header">
+            <span class="title">Abstração Espacial 3D de Tópicos e Lacunas</span>
+            <div class="chart-header-actions">
+              <select id="mode3dSelect" class="mode-3d-select" onchange="alternarModo3D()" aria-label="Modo de visualização 3D">
+                <option value="semantic" selected>Espaço Semântico 3D (X, Y, Z)</option>
+                <option value="temporal">Trajetória Temporal 3D (X, Y, Ano)</option>
+              </select>
+              <button
+                type="button"
+                id="btnToggleTouch3D"
+                class="chart-mini-btn"
+                style="display: none;"
+                onclick="alternarTravaToque3D()"
+              >
+                Interagir 3D
+              </button>
+              <button type="button" class="chart-mini-btn" onclick="alternarTelaCheiaCard('cardChart3D', this)">
+                Tela cheia
+              </button>
+            </div>
+          </div>
+          <div class="chart-stage-wrap">
+            <div id="touchGuard3D" class="touch-3d-guard">
+              <button type="button" onclick="alternarTravaToque3D(false)">
+                Toque para girar em 3D
+              </button>
+            </div>
+            <div id="topicVectorChart3D" class="chart-box-3d"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="topic-gap-card">
+        <div class="topic-gap-card-header">
+          <span class="title">Lacunas Metodológicas por Tópico</span>
+          <span class="legend" id="topicAnalyzedCount"></span>
+        </div>
+        <div class="table-scroll-wrap">
+          <table class="topic-table">
+            <thead id="methodMatrixHead"></thead>
+            <tbody id="methodMatrixBody"></tbody>
+          </table>
+        </div>
+        <div style="font-size: 0.76rem; font-weight: 800; color: #2d3748; text-transform: uppercase; margin: 14px 0 8px 0;">
+          Resumo dos Vetores de Direcionamento
+        </div>
+        <div id="vectorDirectionSummary" class="gap-card-list"></div>
+      </div>
+    </div>
+
+    <!-- Linha 2: Pontes Estruturais + Lacunas Declaradas nos Resumos -->
+    <div class="topic-gap-grid">
+      <div class="topic-gap-card">
+        <div class="topic-gap-card-header">
+          <span class="title">Pontes Interdisciplinares Viáveis (Lacunas Estruturais)</span>
+          <span class="legend">Alta afinidade semântica + baixa integração</span>
+        </div>
+        <div id="structuralGapsList" class="gap-card-list"></div>
+      </div>
+
+      <div class="topic-gap-card">
+        <div class="topic-gap-card-header">
+          <span class="title">Lacunas Declaradas nos Resumos do PubMed</span>
+          <span class="legend">Trechos explícitos de limitações e estudos futuros</span>
+        </div>
+        <div id="explicitGapsList" class="gap-card-list"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  (function () {
+    if (typeof Plotly === "undefined") {
+      const s = document.createElement("script");
+      s.src = ["https:", "", "cdn.plot.ly", "plotly-2.32.0.min.js"].join("/");
+      document.head.appendChild(s);
+    }
+  })();
+
+  const TOPIC_COLORS = [
+    "#2b6cb0", "#c53030", "#2f855a", "#b7791f", "#6b46c1",
+    "#0987a0", "#d53f8c", "#dd6b20", "#2c7a7b", "#4a5568"
+  ];
+
+  let ULTIMO_RESULTADO_TOPICOS = null;
+  let STAGE2_ABORT = null;
+  let ULTIMO_BREAKPOINT_MOBILE = window.innerWidth <= 768;
+  let TOQUE_3D_TRAVADO = false;
+
+  function isMobileViewport() {
+    return window.innerWidth <= 768;
+  }
+
+  function isTouchDevice() {
+    return (
+      (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) ||
+      "ontouchstart" in window ||
+      navigator.maxTouchPoints > 0
+    );
+  }
+
+  function obterCsrfToken(section) {
+    const match = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+    if (match && match[1]) {
+      return decodeURIComponent(match[1]);
+    }
+    return (section && section.dataset && section.dataset.csrf) || "";
+  }
+
+  async function lerJsonSeguro(response) {
+    const contentType = (response.headers.get("content-type") || "").toLowerCase();
+    const rawText = await response.text();
+    if (contentType.includes("application/json")) {
+      return JSON.parse(rawText);
+    }
+    if (response.status === 403) {
+      throw new Error("Sessão/CSRF atualizada em outra aba. Recarregue a página (F5) e tente novamente.");
+    }
+    throw new Error(`Resposta inesperada do servidor (HTTP ${response.status}).`);
+  }
+
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function formatarNumeroBR(valor, casas, agruparMilhar = true) {
+    return Number(valor).toLocaleString("pt-BR", {
+      minimumFractionDigits: casas,
+      maximumFractionDigits: casas,
+      useGrouping: agruparMilhar,
+    });
+  }
+
+  function redimensionarTodosOsGraficos() {
+    if (typeof Plotly !== "undefined" && Plotly.Plots) {
+      document.querySelectorAll(".js-plotly-plot").forEach((el) => {
+        try {
+          Plotly.Plots.resize(el);
+        } catch (_) {}
+      });
+    }
+    window.dispatchEvent(new Event("resize"));
+  }
+
+  function alternarTravaToque3D(forcarTravado = null) {
+    const guard = document.getElementById("touchGuard3D");
+    const btn = document.getElementById("btnToggleTouch3D");
+    const chart3d = document.getElementById("topicVectorChart3D");
+    if (!guard || !btn || !chart3d) return;
+
+    TOQUE_3D_TRAVADO = forcarTravado === null ? !TOQUE_3D_TRAVADO : Boolean(forcarTravado);
+
+    if (TOQUE_3D_TRAVADO) {
+      guard.classList.add("is-locked");
+      chart3d.style.touchAction = "pan-y";
+      btn.textContent = "Interagir 3D";
+      btn.classList.remove("active");
+    } else {
+      guard.classList.remove("is-locked");
+      chart3d.style.touchAction = "none";
+      btn.textContent = "Rolar página";
+      btn.classList.add("active");
+    }
+  }
+
+  function configurarTravaToqueInicial() {
+    const btn = document.getElementById("btnToggleTouch3D");
+    if (!btn) return;
+    if (isTouchDevice() || isMobileViewport()) {
+      btn.style.display = "inline-block";
+      alternarTravaToque3D(true);
+    } else {
+      btn.style.display = "none";
+      alternarTravaToque3D(false);
+    }
+  }
+
+  function alternarTelaCheiaCard(cardElOrId, btnEl) {
+    const card = typeof cardElOrId === "string" ? document.getElementById(cardElOrId) : cardElOrId;
+    if (!card) return;
+
+    const ativando = !card.classList.contains("chart-card-fullscreen");
+
+    // Fecha qualquer outro card que esteja em tela cheia
+    document.querySelectorAll(".chart-card-fullscreen").forEach((other) => {
+      if (other !== card) {
+        other.classList.remove("chart-card-fullscreen");
+        const otherBtn = other.querySelector(".chart-mini-btn[data-fs-open='1'], .global-chart-fs-btn[data-fs-open='1']");
+        if (otherBtn) {
+          otherBtn.textContent = "Tela cheia";
+          otherBtn.dataset.fsOpen = "0";
+        }
+      }
+    });
+
+    if (ativando) {
+      card.classList.add("chart-card-fullscreen");
+      document.body.classList.add("has-chart-fullscreen");
+      if (btnEl) {
+        btnEl.textContent = "Fechar tela cheia";
+        btnEl.dataset.fsOpen = "1";
+      }
+      if (card.id === "cardChart3D") {
+        alternarTravaToque3D(false);
+      }
+    } else {
+      card.classList.remove("chart-card-fullscreen");
+      document.body.classList.remove("has-chart-fullscreen");
+      if (btnEl) {
+        btnEl.textContent = "Tela cheia";
+        btnEl.dataset.fsOpen = "0";
+      }
+      if (card.id === "cardChart3D" && (isTouchDevice() || isMobileViewport())) {
+        alternarTravaToque3D(true);
+      }
+    }
+
+    setTimeout(() => {
+      if (typeof Plotly !== "undefined" && Plotly.Plots) {
+        card.querySelectorAll(".js-plotly-plot").forEach((el) => {
+          try {
+            Plotly.Plots.resize(el);
+          } catch (_) {}
+        });
+      }
+      window.dispatchEvent(new Event("resize"));
+    }, 80);
+  }
+
+  // Fecha tela cheia com tecla ESC
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape") {
+      const aberto = document.querySelector(".chart-card-fullscreen");
+      if (aberto) {
+        const btn = aberto.querySelector("[data-fs-open='1']");
+        alternarTelaCheiaCard(aberto, btn);
+      }
+    }
+  });
+
+  // Torna todos os gráficos pré-existentes da página (ex.: mapas 3D do topo) responsivos no mobile
+  function ativarResponsividadeGlobalGraficos() {
+    const plotContainers = document.querySelectorAll(".js-plotly-plot, canvas");
+    plotContainers.forEach((node) => {
+      if (node.closest("#topicGapSection")) return;
+
+      // Sobe até o card imediato do gráfico (evita pegar o container principal da página)
+      let card = node.parentElement;
+      for (let depth = 0; depth < 3 && card && card.parentElement; depth++) {
+        const style = window.getComputedStyle(card);
+        if (
+          parseFloat(style.borderRadius) >= 6 ||
+          style.boxShadow !== "none" ||
+          card.className.toLowerCase().includes("card")
+        ) {
+          break;
+        }
+        card = card.parentElement;
+      }
+
+      if (!card || card === document.body || card.dataset.mobileChartEnhanced === "1") return;
+      card.dataset.mobileChartEnhanced = "1";
+      card.classList.add("mobile-chart-card-safe");
+
+      const parent = card.parentElement;
+      if (parent && parent !== document.body) {
+        const pStyle = window.getComputedStyle(parent);
+        if (pStyle.display === "grid") {
+          parent.classList.add("mobile-auto-stack-grid");
+        } else if (pStyle.display === "flex" && pStyle.flexDirection === "row") {
+          parent.classList.add("mobile-auto-stack-flex");
+        }
+      }
+
+      if (window.getComputedStyle(card).position === "static") {
+        card.style.position = "relative";
+      }
+
+      const fsBtn = document.createElement("button");
+      fsBtn.type = "button";
+      fsBtn.className = "global-chart-fs-btn";
+      fsBtn.textContent = "Tela cheia";
+      fsBtn.addEventListener("click", () => alternarTelaCheiaCard(card, fsBtn));
+      card.appendChild(fsBtn);
+    });
+  }
+
+  let RESIZE_TIMER = null;
+  function agendarAjusteViewport() {
+    clearTimeout(RESIZE_TIMER);
+    RESIZE_TIMER = setTimeout(() => {
+      const mobileAgora = isMobileViewport();
+      if (ULTIMO_RESULTADO_TOPICOS && mobileAgora !== ULTIMO_BREAKPOINT_MOBILE) {
+        ULTIMO_BREAKPOINT_MOBILE = mobileAgora;
+        renderizarMapaVetorial2D(ULTIMO_RESULTADO_TOPICOS);
+        renderizarMapaVetorial3D(
+          ULTIMO_RESULTADO_TOPICOS,
+          document.getElementById("mode3dSelect").value
+        );
+        configurarTravaToqueInicial();
+      } else if (typeof Plotly !== "undefined" && Plotly.Plots) {
+        document.querySelectorAll(".js-plotly-plot").forEach((el) => {
+          try {
+            Plotly.Plots.resize(el);
+          } catch (_) {}
+        });
+      }
+    }, 160);
+  }
+
+  window.addEventListener("resize", agendarAjusteViewport, { passive: true });
+  window.addEventListener("orientationchange", () => {
+    setTimeout(agendarAjusteViewport, 240);
+  });
+
+  if (typeof ResizeObserver !== "undefined") {
+    const sectionEl = document.getElementById("topicGapSection");
+    if (sectionEl) {
+      const ro = new ResizeObserver(() => agendarAjusteViewport());
+      ro.observe(sectionEl);
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    ativarResponsividadeGlobalGraficos();
+    setTimeout(ativarResponsividadeGlobalGraficos, 1200);
+    setTimeout(ativarResponsividadeGlobalGraficos, 3000);
+  });
+
+  function coletarPmidsDaPagina() {
+    const textoPagina = document.body.innerText || "";
+    const matches = textoPagina.match(/PMID\s*:?\s*(\d+)/gi) || [];
+    const pmids = matches.map((m) => m.replace(/\D/g, "")).filter(Boolean);
+    return [...new Set(pmids)];
+  }
+
+  function coletarTermoBuscaAtual() {
+    const candidatos = document.querySelectorAll(
+      'input[type="text"], input[type="search"], input[name*="q"], input[name*="query"], input[name*="term"]'
+    );
+    for (const input of candidatos) {
+      if (input.closest("#topicGapSection")) continue;
+      const val = (input.value || "").trim();
+      if (val.length >= 2) return val;
+    }
+    return "";
+  }
+
+  function aplicarInterpretacao(gi) {
+    document.getElementById("interpOverview").textContent = gi.overview || "";
+    document.getElementById("interpSpatial").textContent = gi.spatial_reading || "";
+    document.getElementById("interpPriorityGaps").innerHTML = (gi.priority_gaps || [])
+      .map((item) => `<li>${escapeHtml(item)}</li>`)
+      .join("");
+    document.getElementById("interpStudyProposal").innerHTML =
+      `<strong>Direcionamento Recomendado:</strong> ${escapeHtml(gi.study_proposal || "")}`;
+  }
+
+  function atualizarBarraTempos(data, stage2Ms = null) {
+    const t = data.timings_ms || {};
+    const eng = data.engine_info || {};
+    const fetchTag = eng.fetch_cached ? " (cache)" : "";
+    const embTag = eng.embeddings_cached ? " (cache)" : "";
+    let html =
+      `<span><strong>Etapa 1:</strong> ${formatarNumeroBR(t.total_stage1_ms || 0, 0)} ms</span>` +
+      `<span>| PubMed: ${formatarNumeroBR(t.fetch_ms || 0, 0)} ms${fetchTag}</span>` +
+      `<span>| NMF: ${formatarNumeroBR(t.nmf_ms || 0, 0)} ms</span>` +
+      `<span>| Geometria: ${formatarNumeroBR(t.geometry_ms || 0, 0)} ms${embTag}</span>` +
+      `<span>| Lacunas: ${formatarNumeroBR(t.gaps_ms || 0, 0)} ms</span>`;
+
+    const ss = data.source_stats || null;
+    if (ss) {
+      const modeNames = {
+        combined: "PubMed + Europe PMC",
+        pubmed: "PubMed",
+        europepmc: "Europe PMC",
+      };
+      html +=
+        `<span>| <strong>Base:</strong> ${modeNames[ss.mode] || ss.mode}</span>` +
+        `<span>| Duplicatas removidas: ${formatarNumeroBR(ss.duplicates_removed || 0, 0)}</span>` +
+        `<span>| Acesso aberto: ${formatarNumeroBR(ss.open_access_count || 0, 0)}/${formatarNumeroBR(ss.final_count || 0, 0)}</span>`;
+    }
+
+    if (stage2Ms !== null) {
+      html += `<span>| <strong>Etapa 2 (Ollama):</strong> ${formatarNumeroBR(stage2Ms, 0)} ms</span>`;
+    }
+    document.getElementById("timingsBar").innerHTML = html;
+  }
+
+  async function executarEtapa2Sintese(data) {
+    const section = document.getElementById("topicGapSection");
+    const synthEndpoint = section.dataset.synthEndpoint;
+    const csrfToken = obterCsrfToken(section);
+    const badge = document.getElementById("engineStatusBadge");
+    const eng = data.engine_info || {};
+
+    if (!eng.ollama_available || !data.synthesis_payload) return;
+
+    if (STAGE2_ABORT) STAGE2_ABORT.abort();
+    STAGE2_ABORT = new AbortController();
+
+    badge.textContent = `${eng.geometry} | Refinando síntese com Ollama em segundo plano...`;
+    badge.className = "engine-badge pending";
+
+    try {
+      const resp = await fetch(synthEndpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRFToken": csrfToken,
+        },
+        body: JSON.stringify({ synthesis_payload: data.synthesis_payload }),
+        signal: STAGE2_ABORT.signal,
+      });
+      const res = await lerJsonSeguro(resp);
+      if (resp.ok && res.refined && res.general_interpretation) {
+        aplicarInterpretacao(res.general_interpretation);
+        badge.textContent = `${eng.geometry} | ${res.synthesis_engine}`;
+        badge.className = "engine-badge hybrid";
+        atualizarBarraTempos(data, res.synthesis_ms);
+      } else {
+        badge.textContent = `${eng.geometry} | ${res.synthesis_engine || "Síntese Estruturada"}`;
+        badge.className = eng.hybrid_active ? "engine-badge hybrid" : "engine-badge";
+      }
+    } catch (err) {
+      if (err.name === "AbortError") return;
+      badge.textContent = `${eng.geometry} | Síntese Estruturada`;
+      badge.className = eng.hybrid_active ? "engine-badge hybrid" : "engine-badge";
+    }
+  }
+
+  async function executarModelagemTopicos() {
+    const section = document.getElementById("topicGapSection");
+    const endpoint = section.dataset.endpoint;
+    const csrfToken = obterCsrfToken(section);
+    const btn = document.getElementById("btnRunTopicGaps");
+    const statusBox = document.getElementById("topicGapStatus");
+    const resultsBox = document.getElementById("topicGapResults");
+    const nTopics = parseInt(document.getElementById("nTopicsSelect").value, 10);
+
+    if (STAGE2_ABORT) STAGE2_ABORT.abort();
+
+    const pmids = coletarPmidsDaPagina();
+    if (pmids.length < 4) {
+      statusBox.style.display = "block";
+      statusBox.style.color = "#c53030";
+      statusBox.textContent = "Aguarde o carregamento de pelo menos 4 artigos do PubMed antes de executar a análise.";
+      return;
+    }
+
+    const queryAtual = coletarTermoBuscaAtual();
+
+    btn.disabled = true;
+    btn.textContent = "Processando Etapa 1...";
+    statusBox.style.display = "block";
+    statusBox.style.color = "#2b6cb0";
+    statusBox.textContent = `Etapa 1: calculando tópicos, vetores 2D/3D e matriz de lacunas para ${pmids.length} registros...`;
+
+    try {
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRFToken": csrfToken,
+        },
+        body: JSON.stringify({
+          pmids: pmids,
+          n_topics: nTopics,
+          query: queryAtual,
+          source_mode: (document.getElementById("sourceModeSelect") || {}).value || "combined",
+        }),
+      });
+
+      const data = await lerJsonSeguro(response);
+      if (!response.ok || data.error) {
+        throw new Error(data.error || "Erro ao processar vetores e lacunas.");
+      }
+
+      ULTIMO_RESULTADO_TOPICOS = data;
+      statusBox.style.display = "none";
+      resultsBox.style.display = "block";
+      configurarTravaToqueInicial();
+      renderizarPainelVetorial(data);
+      ativarResponsividadeGlobalGraficos();
+
+      executarEtapa2Sintese(data);
+    } catch (err) {
+      statusBox.style.display = "block";
+      statusBox.style.color = "#c53030";
+      statusBox.textContent = err.message;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Processar Vetores e Lacunas";
+    }
+  }
+
+  function alternarModo3D() {
+    if (!ULTIMO_RESULTADO_TOPICOS) return;
+    const modo = document.getElementById("mode3dSelect").value;
+    renderizarMapaVetorial3D(ULTIMO_RESULTADO_TOPICOS, modo);
+  }
+
+  function renderizarPainelVetorial(data) {
+    document.getElementById("topicAnalyzedCount").textContent = `${data.total_analyzed} resumos | 0 = Lacuna Metodológica`;
+    atualizarBarraTempos(data, null);
+
+    const eng = data.engine_info || {};
+    const badge = document.getElementById("engineStatusBadge");
+    badge.textContent = `${eng.geometry || "NMF/SVD"} | ${eng.synthesis || "Síntese Estruturada"}`;
+    badge.className = eng.hybrid_active ? "engine-badge hybrid" : "engine-badge";
+
+    document.getElementById("generalInterpTitle").textContent =
+      `Interpretação Geral: ${data.query_label || "Consulta PubMed"}`;
+
+    aplicarInterpretacao(data.general_interpretation || {});
+    renderizarMapaVetorial2D(data);
+    renderizarMapaVetorial3D(data, document.getElementById("mode3dSelect").value);
+
+    const dims = data.method_dimensions || [];
+    document.getElementById("methodMatrixHead").innerHTML = `
+      <tr>
+        <th>Tópico (n)</th>
+        ${dims.map((d) => `<th style="text-align:center;">${escapeHtml(d.label)}</th>`).join("")}
+      </tr>
+    `;
+
+    document.getElementById("methodMatrixBody").innerHTML = (data.method_matrix || [])
+      .map((row) => {
+        const cells = dims
+          .map((d) => {
+            const count = row.counts[d.key] || 0;
+            const cls = count === 0 ? "method-zero" : count <= 2 ? "method-low" : "method-ok";
+            return `<td style="text-align:center;"><span class="method-cell ${cls}" title="${escapeHtml(d.label)}: ${count} artigo(s)">${count}</span></td>`;
+          })
+          .join("");
+        return `
+          <tr>
+            <td><strong>${escapeHtml(row.topic_short)}</strong> (${row.total_docs})<br><span style="font-size:0.74rem;color:#4a5568;">${escapeHtml(row.topic_label.replace(/^T\d+:\s*/, ""))}</span></td>
+            ${cells}
+          </tr>
+        `;
+      })
+      .join("");
+
+    document.getElementById("vectorDirectionSummary").innerHTML = (data.topics || [])
+      .map((t, i) => {
+        const color = TOPIC_COLORS[i % TOPIC_COLORS.length];
+        const em = t.emerging_terms && t.emerging_terms.length ? t.emerging_terms.join(", ") : "estável";
+        const rec = t.receding_terms && t.receding_terms.length ? t.receding_terms.join(", ") : "base mantida";
+        return `
+          <div style="border-left: 3px solid ${color}; padding: 6px 10px; background:#f8fafc; border-radius: 5px; font-size:0.78rem;">
+            <strong>${escapeHtml(t.short_label)}</strong> &mdash; ${escapeHtml(t.direction_text)}
+            <span class="vector-tag">${escapeHtml(t.status)} (${formatarNumeroBR(t.avg_year, 1, false)})</span>
+            <div class="vector-shift-text"><strong>Em recuo:</strong> ${escapeHtml(rec)} &rarr; <strong>Em ascensão:</strong> ${escapeHtml(em)}</div>
+          </div>
+        `;
+      })
+      .join("");
+
+    const bridges = data.structural_gaps || [];
+    document.getElementById("structuralGapsList").innerHTML = bridges.length
+      ? bridges
+          .map(
+            (g) => `
+              <div class="gap-bridge-item">
+                <strong>${escapeHtml(g.topic_a)}</strong> &harr; <strong>${escapeHtml(g.topic_b)}</strong>
+                <div style="margin-top:4px;">${escapeHtml(g.hypothesis)}</div>
+                <div class="gap-bridge-meta">
+                  <span><strong>Afinidade semântica:</strong> ${formatarNumeroBR(g.affinity_pct, 1)}%</span>
+                  <span><strong>Artigos integrados:</strong> ${g.cooccurrence_docs}</span>
+                  <span style="color:#c53030;"><strong>Potencial de ponte:</strong> ${formatarNumeroBR(g.opportunity_score, 1)}</span>
+                </div>
+              </div>
+            `
+          )
+          .join("")
+      : `<div style="font-size:0.82rem;color:#4a5568;">Nenhuma ponte estrutural destacada para esta amostra.</div>`;
+
+    const quotes = data.explicit_gaps || [];
+    document.getElementById("explicitGapsList").innerHTML = quotes.length
+      ? quotes
+          .map(
+            (q) => `
+              <div class="gap-quote-item">
+                <div class="gap-quote-meta">
+                  <span>${escapeHtml(q.topic_short)} | ${q.year}</span>
+                  <a href="${escapeHtml(q.url)}" target="_blank" rel="noopener noreferrer">PMID ${escapeHtml(q.pmid)} &nearr;</a>
+                </div>
+                <div>"${escapeHtml(q.sentence)}"</div>
+              </div>
+            `
+          )
+          .join("")
+      : `<div style="font-size:0.82rem;color:#4a5568;">Os resumos desta amostra não trouxeram marcadores textuais explícitos de estudos futuros.</div>`;
+  }
+
+  function renderizarMapaVetorial2D(data) {
+    const mobile = isMobileViewport();
+    const traces = [];
+    const annotations = [];
+
+    (data.topics || []).forEach((t, idx) => {
+      const color = TOPIC_COLORS[idx % TOPIC_COLORS.length];
+      const pts = (data.article_points || []).filter((p) => p.topic_idx === idx);
+      traces.push({
+        type: "scatter",
+        mode: "markers",
+        name: t.short_label,
+        x: pts.map((p) => p.x),
+        y: pts.map((p) => p.y),
+        text: pts.map((p) => `${p.topic_short} (${p.year})<br>${p.title}<br>PMID: ${p.pmid}`),
+        hoverinfo: "text",
+        marker: { size: mobile ? 6 : 7, color: color, opacity: 0.30 },
+        showlegend: false,
+      });
+    });
+
+    (data.structural_gaps || []).slice(0, 2).forEach((g) => {
+      traces.push({
+        type: "scatter",
+        mode: "lines",
+        x: [g.x0, g.x1],
+        y: [g.y0, g.y1],
+        line: { color: "#c53030", width: 2, dash: "dot" },
+        hoverinfo: "text",
+        text: [`Ponte de Lacuna: ${g.topic_a_short} ↔ ${g.topic_b_short}<br>Afinidade: ${formatarNumeroBR(g.affinity_pct, 1)}% | Integrados: ${g.cooccurrence_docs}`],
+        showlegend: false,
+      });
+    });
+
+    (data.topic_vectors || []).forEach((v, idx) => {
+      const color = TOPIC_COLORS[idx % TOPIC_COLORS.length];
+      const em = v.emerging_terms && v.emerging_terms.length ? v.emerging_terms.join(", ") : "estável";
+
+      traces.push({
+        type: "scatter",
+        mode: "markers",
+        x: [v.old_x],
+        y: [v.old_y],
+        hoverinfo: "text",
+        text: [`${v.label}<br>Origem (média ${formatarNumeroBR(v.old_year_avg, 1, false)})`],
+        marker: { size: mobile ? 8 : 9, color: "#ffffff", line: { color: color, width: 2.2 } },
+        showlegend: false,
+      });
+
+      traces.push({
+        type: "scatter",
+        mode: "markers+text",
+        name: v.short_label,
+        x: [v.new_x],
+        y: [v.new_y],
+        text: [v.short_label],
+        textposition: "top center",
+        textfont: { size: mobile ? 10 : 12, color: color, family: "sans-serif" },
+        hoverinfo: "text",
+        hovertext: [
+          `<b>${v.label}</b><br>` +
+          `Direcionamento: ${v.direction_text}<br>` +
+          `Período: ${formatarNumeroBR(v.old_year_avg, 1, false)} → ${formatarNumeroBR(v.new_year_avg, 1, false)}<br>` +
+          `Termos em ascensão: ${em}<br>` +
+          `Artigos no tópico: ${v.doc_count}`
+        ],
+        marker: { size: mobile ? 12 : 14, color: color, line: { color: "#ffffff", width: 2 } },
+      });
+
+      if (v.magnitude > 0.015) {
+        annotations.push({
+          x: v.new_x,
+          y: v.new_y,
+          ax: v.old_x,
+          ay: v.old_y,
+          xref: "x",
+          yref: "y",
+          axref: "x",
+          ayref: "y",
+          showarrow: true,
+          arrowhead: 3,
+          arrowsize: mobile ? 1.1 : 1.3,
+          arrowwidth: mobile ? 2.1 : 2.5,
+          arrowcolor: color,
+        });
+      }
+    });
+
+    const axisSource = (data.engine_info && data.engine_info.geometry && data.engine_info.geometry.includes("Transformer"))
+      ? "Embeddings"
+      : "SVD";
+
+    const layout = {
+      autosize: true,
+      paper_bgcolor: "#ffffff",
+      plot_bgcolor: "#f8fafc",
+      hovermode: "closest",
+      dragmode: mobile ? false : "zoom",
+      margin: mobile ? { t: 10, r: 10, b: 56, l: 38 } : { t: 18, r: 18, b: 48, l: 48 },
+      xaxis: {
+        title: mobile ? `Semântico 1` : `Eixo Semântico 1 (${axisSource})`,
+        zeroline: true,
+        zerolinecolor: "#cbd5e0",
+        gridcolor: "#e2e8f0",
+      },
+      yaxis: {
+        title: mobile ? `Semântico 2` : `Eixo Semântico 2 (${axisSource})`,
+        zeroline: true,
+        zerolinecolor: "#cbd5e0",
+        gridcolor: "#e2e8f0",
+      },
+      legend: {
+        orientation: "h",
+        y: mobile ? -0.26 : -0.20,
+        x: 0.5,
+        xanchor: "center",
+        font: { size: mobile ? 10 : 11 },
+      },
+      annotations: annotations,
+      font: { family: "inherit", size: mobile ? 10 : 11, color: "#1a202c" },
+    };
+
+    Plotly.newPlot("topicVectorChart", traces, layout, {
+      responsive: true,
+      displayModeBar: false,
+      scrollZoom: false,
+    });
+  }
+
+  function renderizarMapaVetorial3D(data, modo) {
+    const mobile = isMobileViewport();
+    const isTemporal = modo === "temporal";
+    const traces = [];
+    const yrMin = (data.year_range && data.year_range.min) || 2020;
+    const yrMax = (data.year_range && data.year_range.max) || 2026;
+    const yrSpan = Math.max(1, yrMax - yrMin);
+
+    (data.topics || []).forEach((t, idx) => {
+      const color = TOPIC_COLORS[idx % TOPIC_COLORS.length];
+      const pts = (data.article_points || []).filter((p) => p.topic_idx === idx);
+      traces.push({
+        type: "scatter3d",
+        mode: "markers",
+        name: t.short_label,
+        x: pts.map((p) => p.x),
+        y: pts.map((p) => p.y),
+        z: pts.map((p) => (isTemporal ? p.year : p.z)),
+        text: pts.map((p) => `${p.topic_short} (${p.year})<br>${p.title}<br>PMID: ${p.pmid}`),
+        hoverinfo: "text",
+        marker: { size: mobile ? 4 : 4.5, color: color, opacity: 0.35 },
+        showlegend: false,
+      });
+    });
+
+    (data.structural_gaps || []).slice(0, 2).forEach((g) => {
+      traces.push({
+        type: "scatter3d",
+        mode: "lines",
+        x: [g.x0, g.x1],
+        y: [g.y0, g.y1],
+        z: isTemporal ? [g.yr0, g.yr1] : [g.z0, g.z1],
+        line: { color: "#c53030", width: mobile ? 3 : 4, dash: "dash" },
+        hoverinfo: "text",
+        text: [`Ponte de Lacuna 3D: ${g.topic_a_short} ↔ ${g.topic_b_short}<br>Afinidade: ${formatarNumeroBR(g.affinity_pct, 1)}% | Integrados: ${g.cooccurrence_docs}`],
+        showlegend: false,
+      });
+    });
+
+    (data.topic_vectors || []).forEach((v, idx) => {
+      const color = TOPIC_COLORS[idx % TOPIC_COLORS.length];
+      const zOld = isTemporal ? v.old_year_avg : v.old_z;
+      const zNew = isTemporal ? v.new_year_avg : v.new_z;
+      const em = v.emerging_terms && v.emerging_terms.length ? v.emerging_terms.join(", ") : "estável";
+
+      traces.push({
+        type: "scatter3d",
+        mode: "lines+markers",
+        x: [v.old_x, v.new_x],
+        y: [v.old_y, v.new_y],
+        z: [zOld, zNew],
+        line: { color: color, width: mobile ? 5 : 6 },
+        marker: {
+          size: [4, mobile ? 6 : 7],
+          color: ["#ffffff", color],
+          line: { color: color, width: 2 },
+        },
+        hoverinfo: "text",
+        text: [
+          `${v.label}<br>Origem (${formatarNumeroBR(v.old_year_avg, 1, false)})`,
+          `<b>${v.label}</b><br>Destino (${formatarNumeroBR(v.new_year_avg, 1, false)})<br>${v.direction_text}<br>Ascensão: ${em}`,
+        ],
+        showlegend: false,
+      });
+
+      traces.push({
+        type: "scatter3d",
+        mode: "text",
+        name: v.short_label,
+        x: [v.new_x],
+        y: [v.new_y],
+        z: [isTemporal ? zNew + yrSpan * 0.04 : zNew + 0.07],
+        text: [v.short_label],
+        textfont: { size: mobile ? 11 : 12, color: color },
+        hoverinfo: "skip",
+      });
+
+      const dx = v.new_x - v.old_x;
+      const dy = v.new_y - v.old_y;
+      const dz = zNew - zOld;
+      const vecNorm = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      if (vecNorm > 0.02) {
+        traces.push({
+          type: "cone",
+          x: [v.new_x],
+          y: [v.new_y],
+          z: [zNew],
+          u: [dx],
+          v: [dy],
+          w: [dz],
+          sizemode: "absolute",
+          sizeref: isTemporal ? Math.max(0.14, yrSpan * 0.06) : 0.14,
+          anchor: "tip",
+          showscale: false,
+          colorscale: [[0, color], [1, color]],
+          hoverinfo: "skip",
+          showlegend: false,
+        });
+      }
+    });
+
+    const axisSource = (data.engine_info && data.engine_info.geometry && data.engine_info.geometry.includes("Transformer"))
+      ? "Embeddings"
+      : "SVD";
+
+    const layout3d = {
+      autosize: true,
+      paper_bgcolor: "#ffffff",
+      margin: { t: 4, r: 4, b: 4, l: 4 },
+      scene: {
+        bgcolor: "#f8fafc",
+        aspectmode: "cube",
+        xaxis: { title: mobile ? "X" : `Semântico 1 (${axisSource})`, gridcolor: "#cbd5e0", zerolinecolor: "#94a3b8" },
+        yaxis: { title: mobile ? "Y" : `Semântico 2 (${axisSource})`, gridcolor: "#cbd5e0", zerolinecolor: "#94a3b8" },
+        zaxis: {
+          title: isTemporal ? (mobile ? "Ano" : "Ano de Publicação") : (mobile ? "Z" : `Semântico 3 (${axisSource})`),
+          gridcolor: "#cbd5e0",
+          zerolinecolor: "#94a3b8",
+        },
+        camera: { eye: mobile ? { x: 1.65, y: 1.65, z: 1.25 } : { x: 1.45, y: 1.45, z: 1.15 } },
+      },
+      legend: {
+        orientation: "h",
+        y: 0.01,
+        x: 0.5,
+        xanchor: "center",
+        font: { size: mobile ? 10 : 11 },
+      },
+      font: { family: "inherit", size: mobile ? 10 : 11, color: "#1a202c" },
+    };
+
+    Plotly.newPlot("topicVectorChart3D", traces, layout3d, {
+      responsive: true,
+      displayModeBar: !mobile,
+      displaylogo: false,
+    });
+  }
+</script>

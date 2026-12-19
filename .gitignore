@@ -11,3 +11,6 @@ models_cache/
 
 # === Rust / WASM build artifacts ===
 rust_topic_wasm/target/
+
+__pycache__/
+*.py[cod]

@@ -545,3 +545,20 @@ def solicitar_projeto(request):
         return redirect('solicitar_projeto')
 
     return render(request, 'core/solicitar_projeto.html')
+
+
+from django.http import JsonResponse
+from django.shortcuts import render
+from .services.gene_network_service import GeneNetworkService
+
+
+def mapa_genes_view(request):
+    return render(request, "core/mapa_genes_3d.html")
+
+
+def api_mapa_genes(request):
+    query = request.GET.get("q", "endometriosis")
+    keywords = [k.strip() for k in query.split(",") if k.strip()]
+    service = GeneNetworkService(max_genes_per_term=12)
+    data = service.build_graph(keywords)
+    return JsonResponse(data)    

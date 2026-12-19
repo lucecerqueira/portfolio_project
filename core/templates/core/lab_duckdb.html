@@ -797,4 +797,236 @@
 
   applyDataset(serverData);
 </script>
+
+<!-- RESPONSIVE_3D_PATCH_START -->
+<style id="resp3d-styles">
+  .resp3d-card {
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  .resp3d-profile-card {
+    box-sizing: border-box !important;
+    overflow-wrap: anywhere !important;
+    word-break: break-word !important;
+  }
+
+  @media (max-width: 960px) {
+    .resp3d-grid {
+      display: grid !important;
+      grid-template-columns: 1fr !important;
+      gap: 16px !important;
+      width: 100% !important;
+      box-sizing: border-box !important;
+    }
+
+    .resp3d-card {
+      width: 100% !important;
+      max-width: 100% !important;
+      overflow: hidden !important;
+    }
+
+    .resp3d-header {
+      display: flex !important;
+      flex-wrap: wrap !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 6px 12px !important;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .resp3d-card .js-plotly-plot,
+    .resp3d-card .plot-container,
+    .resp3d-plot-wrap {
+      width: 100% !important;
+      max-width: 100% !important;
+    }
+
+    .resp3d-plot-wrap:not(:fullscreen) {
+      height: 360px !important;
+      min-height: 300px !important;
+      max-height: 68vh !important;
+    }
+
+    .resp3d-profile-card {
+      left: 8px !important;
+      right: 8px !important;
+      bottom: 8px !important;
+      top: auto !important;
+      width: auto !important;
+      max-width: calc(100% - 16px) !important;
+      max-height: 52% !important;
+      overflow-y: auto !important;
+      font-size: 0.85rem !important;
+    }
+  }
+</style>
+
+<script id="resp3d-script">
+(function () {
+  function norm(txt) {
+    return (txt || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase();
+  }
+
+  function findLowestCommonAncestor(a, b) {
+    const ancestors = new Set();
+    let curr = a;
+    while (curr) {
+      ancestors.add(curr);
+      curr = curr.parentElement;
+    }
+    curr = b;
+    while (curr) {
+      if (ancestors.has(curr)) return curr;
+      curr = curr.parentElement;
+    }
+    return null;
+  }
+
+  function directChildContaining(parent, node) {
+    let curr = node;
+    while (curr && curr.parentElement !== parent) {
+      curr = curr.parentElement;
+    }
+    return curr;
+  }
+
+  function findFloatingContainer(el, stopAt) {
+    let curr = el;
+    while (curr && curr !== stopAt && curr !== document.body) {
+      const pos = window.getComputedStyle(curr).position;
+      if (pos === "absolute" || pos === "fixed") {
+        return curr;
+      }
+      curr = curr.parentElement;
+    }
+    return el.parentElement || el;
+  }
+
+  function tagLayoutContainers() {
+    const nodes = Array.from(document.querySelectorAll("h1,h2,h3,h4,h5,h6,div,span,p"));
+    let leftTitle = null;
+    let rightTitle = null;
+
+    for (const el of nodes) {
+      if (el.children.length > 2) continue;
+      const t = norm(el.textContent);
+      if (!leftTitle && t.includes("mapa semantico 3d")) leftTitle = el;
+      if (!rightTitle && t.includes("rede 3d de autores")) rightTitle = el;
+    }
+
+    if (leftTitle && rightTitle) {
+      const grid = findLowestCommonAncestor(leftTitle, rightTitle);
+      if (grid) {
+        grid.classList.add("resp3d-grid");
+        const cardA = directChildContaining(grid, leftTitle);
+        const cardB = directChildContaining(grid, rightTitle);
+        [cardA, cardB].forEach((card) => {
+          if (!card) return;
+          card.classList.add("resp3d-card");
+          if (leftTitle.parentElement && card.contains(leftTitle.parentElement)) {
+            leftTitle.parentElement.classList.add("resp3d-header");
+          }
+          if (rightTitle.parentElement && card.contains(rightTitle.parentElement)) {
+            rightTitle.parentElement.classList.add("resp3d-header");
+          }
+        });
+      }
+    }
+
+    // Ajusta o card flutuante PERFIL DO INVESTIGADOR para nao cortar nas laterais
+    for (const el of nodes) {
+      if (el.children.length > 2) continue;
+      if (norm(el.textContent).includes("perfil do investigador")) {
+        const card = el.closest(".resp3d-card") || document.body;
+        const floating = findFloatingContainer(el, card);
+        if (floating && floating !== card) {
+          floating.classList.add("resp3d-profile-card");
+        }
+      }
+    }
+  }
+
+  const observedPlots = new WeakSet();
+
+  function applyPlotlyResponsive(plotEl) {
+    if (typeof window.Plotly === "undefined" || !plotEl || !plotEl.data) return;
+
+    const isMobile = window.innerWidth <= 768;
+    const widthNow = Math.round(plotEl.getBoundingClientRect().width);
+    if (widthNow < 50) return;
+
+    const lastWidth = Number(plotEl.dataset.resp3dWidth || 0);
+    const lastMobile = plotEl.dataset.resp3dMobile;
+
+    if (Math.abs(widthNow - lastWidth) < 4 && String(isMobile) === lastMobile) {
+      return;
+    }
+
+    plotEl.dataset.resp3dWidth = String(widthNow);
+    plotEl.dataset.resp3dMobile = String(isMobile);
+
+    if (plotEl.layout && plotEl.layout.scene) {
+      window.Plotly.relayout(plotEl, {
+        autosize: true,
+        "margin.l": 0,
+        "margin.r": 0,
+        "margin.t": 0,
+        "margin.b": 0,
+        "scene.aspectmode": "cube",
+        "scene.camera.eye": isMobile
+          ? { x: 1.9, y: 1.9, z: 1.4 }
+          : { x: 1.5, y: 1.5, z: 1.2 },
+      }).then(() => {
+        window.Plotly.Plots.resize(plotEl);
+      }).catch(() => {});
+    } else {
+      window.Plotly.Plots.resize(plotEl);
+    }
+  }
+
+  function bindPlots() {
+    document.querySelectorAll(".resp3d-card .js-plotly-plot, .js-plotly-plot").forEach((plotEl) => {
+      if (plotEl.parentElement && !plotEl.parentElement.classList.contains("resp3d-card")) {
+        plotEl.parentElement.classList.add("resp3d-plot-wrap");
+      }
+      if (observedPlots.has(plotEl)) {
+        applyPlotlyResponsive(plotEl);
+        return;
+      }
+      observedPlots.add(plotEl);
+
+      let timer = null;
+      const ro = new ResizeObserver(() => {
+        clearTimeout(timer);
+        timer = setTimeout(() => applyPlotlyResponsive(plotEl), 120);
+      });
+      ro.observe(plotEl);
+      applyPlotlyResponsive(plotEl);
+    });
+  }
+
+  function syncAll() {
+    tagLayoutContainers();
+    bindPlots();
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    syncAll();
+    const mo = new MutationObserver(() => syncAll());
+    mo.observe(document.body, { childList: true, subtree: true });
+  });
+
+  window.addEventListener("resize", () => {
+    clearTimeout(window.__resp3dResizeTimer);
+    window.__resp3dResizeTimer = setTimeout(syncAll, 150);
+  });
+})();
+</script>
+<!-- RESPONSIVE_3D_PATCH_END -->
+
 {% endblock %}

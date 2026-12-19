@@ -1,3 +1,4 @@
+from concurrent.futures import ThreadPoolExecutor
 import json
 import time
 from django.http import JsonResponse
@@ -12,7 +13,7 @@ from .services.topic_gap_analyzer import (
 
 @require_POST
 def api_pubmed_topic_gaps(request):
-    """Etapa 1 (rápida): busca PubMed e/ou Europe PMC, deduplica priorizando acesso simples e modela tópicos."""
+    """Etapa 1 (rápida): busca PubMed e/ou Europe PMC em paralelo, deduplica e modela tópicos."""
     try:
         payload = json.loads(request.body.decode("utf-8"))
     except (json.JSONDecodeError, UnicodeDecodeError):
@@ -41,20 +42,35 @@ def api_pubmed_topic_gaps(request):
         raw_articles: list[dict] = []
         fetch_cached = True
 
-        if source_mode in ("pubmed", "combined") and pmids:
+        def _fetch_pubmed():
             pm_fetcher = PubMedAbstractFetcher()
-            pm_articles, pm_cached = pm_fetcher.fetch_by_pmids(pmids)
-            for a in pm_articles:
+            docs, cached = pm_fetcher.fetch_by_pmids(pmids)
+            for a in docs:
                 a["provider"] = "PubMed"
-            raw_articles.extend(pm_articles)
-            fetch_cached = fetch_cached and pm_cached
+            return docs, cached
 
-        if source_mode in ("europepmc", "combined") and query:
+        def _fetch_epmc():
             epmc_fetcher = EuropePMCFetcher()
-            epmc_limit = max(len(pmids), 40) if pmids else 40
-            epmc_articles, epmc_cached = epmc_fetcher.search(query, limit=epmc_limit)
-            raw_articles.extend(epmc_articles)
-            fetch_cached = fetch_cached and epmc_cached
+            return epmc_fetcher.search(query, limit=40, timeout=10)
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            fut_pm = pool.submit(_fetch_pubmed) if (source_mode in ("pubmed", "combined") and pmids) else None
+            fut_epmc = pool.submit(_fetch_epmc) if (source_mode in ("europepmc", "combined") and query) else None
+
+            if fut_pm is not None:
+                pm_articles, pm_cached = fut_pm.result(timeout=18)
+                raw_articles.extend(pm_articles)
+                fetch_cached = fetch_cached and pm_cached
+
+            if fut_epmc is not None:
+                try:
+                    epmc_articles, epmc_cached = fut_epmc.result(timeout=12)
+                    raw_articles.extend(epmc_articles)
+                    fetch_cached = fetch_cached and epmc_cached
+                except Exception:
+                    # No modo combinado, falha/lentidão do Europe PMC não derruba a resposta do PubMed
+                    if source_mode == "europepmc":
+                        raise
 
         deduplicator = ArticleDeduplicator()
         articles, source_stats = deduplicator.deduplicate(raw_articles)

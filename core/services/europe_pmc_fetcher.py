@@ -1,3 +1,4 @@
+import gzip
 import json
 import re
 import time
@@ -6,7 +7,7 @@ import urllib.request
 
 
 class EuropePMCFetcher:
-    """Consulta a API REST do Europe PMC em JSON com cache em memória."""
+    """Consulta a API REST do Europe PMC em JSON (com gzip e cache em memória)."""
 
     BASE_URL = "https://www.ebi.ac.uk/europepmc/webservices/rest/search"
     HTML_TAG_RE = re.compile(r"<[^>]+>")
@@ -14,12 +15,12 @@ class EuropePMCFetcher:
     _TTL_SECONDS = 1800
     _MAX_CACHE = 80
 
-    def search(self, query: str, limit: int = 40) -> tuple[list[dict], bool]:
+    def search(self, query: str, limit: int = 40, timeout: int = 10) -> tuple[list[dict], bool]:
         clean_query = (query or "").strip()
         if not clean_query:
             return [], True
 
-        page_size = min(max(int(limit), 10), 150)
+        page_size = min(max(int(limit), 10), 40)
         cache_key = f"{clean_query.lower()}::{page_size}"
         now = time.time()
 
@@ -38,11 +39,18 @@ class EuropePMCFetcher:
         )
         url = f"{self.BASE_URL}?{params}"
         req = urllib.request.Request(
-            url, headers={"User-Agent": "PortfolioResearchAnalyzer/3.2"}
+            url,
+            headers={
+                "User-Agent": "PortfolioResearchAnalyzer/3.3",
+                "Accept-Encoding": "gzip",
+            },
         )
 
-        with urllib.request.urlopen(req, timeout=20) as response:
-            payload = json.loads(response.read().decode("utf-8"))
+        with urllib.request.urlopen(req, timeout=timeout) as response:
+            raw_bytes = response.read()
+            if response.headers.get("Content-Encoding", "").lower() == "gzip":
+                raw_bytes = gzip.decompress(raw_bytes)
+            payload = json.loads(raw_bytes.decode("utf-8"))
 
         results = payload.get("resultList", {}).get("result", [])
         articles = []
@@ -168,7 +176,6 @@ class ArticleDeduplicator:
         score_b = self._access_score(art_b)
         winner, loser = (art_a, art_b) if score_a >= score_b else (art_b, art_a)
 
-        # Preserva metadados úteis do registro descartado se faltarem no vencedor
         merged = dict(winner)
         for field in ("pmid", "pmcid", "doi"):
             if not merged.get(field) and loser.get(field):
